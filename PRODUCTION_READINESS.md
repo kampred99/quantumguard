@@ -7,12 +7,15 @@ repository from what still blocks mainnet use.
 
 | Area | Item | Evidence |
 |---|---|---|
-| Contract tests | 20 Foundry tests: rotation, replay, wrong nonce/key, tampered signature, swapped `newNextHash`, zero keys, reverting target rollback, reentrancy, lock, digest binding fuzz, checksum fuzz | `test/PQAccount.t.sol`, `forge test` |
-| CI | Contracts, Python (compile, selftest, 13 unit tests), and web build on every push | `.github/workflows/ci.yml` |
+| Contract tests | 21 Foundry tests, 96.67% line coverage (PQAccount 100%): rotation, replay, wrong nonce/key, tampered signature, swapped `newNextHash`, zero keys, reverting target rollback, reentrancy, lock, receive, digest binding fuzz, checksum fuzz | `test/PQAccount.t.sol`, `forge test`, `forge coverage` |
+| Static analysis | Slither 0.11.6 clean under documented exclusions; 7 original findings dispositioned | `slither.config.json`, `AUDIT.md` |
+| Audit package | Scope, invariants, bytecode match proof, reviewer questions | `AUDIT.md` |
+| CI | Contracts (test + Slither), Python (selftest + 18 unit tests), and web build on every push; manual web deploy workflow | `.github/workflows/ci.yml`, `.github/workflows/deploy-web.yml` |
 | Key storage | Encrypted state envelope (scrypt N=32768 + AES-256-GCM), atomic 0600 writes, encrypted backup/export, restore | `keystore.py`, `qg.py encrypt-state/backup/restore`, `tests_py/test_keystore.py` |
 | Signer safety | Pre-signing chain checks (`currentKeyHash`, `nextKeyHash`, `locked`), nonce-based rebuild, pending tx persistence and reconciliation, duplicate-sign refusal | `qg.py`, `demo/record.py`, `verify_account.py` |
 | Attack regression | Critical flaws from v1 have code-level regression tests | `test/PQAccount.t.sol` (`testSwappedNextHashReverts`, `testBadSignatureReverts`) |
-| Monitoring | Health check with JSON output, exit codes, webhook alerts, gas floor, state/chain comparison | `monitor.py` |
+| Monitoring | Health check with JSON output, exit codes, webhook alerts, gas floor, state/chain comparison, RPC failover list | `monitor.py`, `qg.py` |
+| Indexing | Normalized tx history ledger from explorer API | `indexer.py` |
 | Web | Static Cloudflare Pages build, CSP headers, live chain read, browser signer, live tx verifier | `web/`, `web/DESIGN.md`, `web/README.md` |
 | Docs | Threat model, disclosure policy, runbook, legal templates, critical findings report | `THREAT_MODEL.md`, `SECURITY.md`, `RUNBOOK.md`, `LEGAL_TEMPLATES.md`, `CRITICAL_FINDINGS.md` |
 
@@ -30,8 +33,7 @@ repository from what still blocks mainnet use.
 | P1 | Relayer service with private submission, queue, retries, and gas top-up | Exposes signatures to mempool and requires operator uptime |
 | P1 | ERC-4337 account, bundler, constrained paymaster | Needed for users without QMS for gas |
 | P1 | Browser keystore with passphrase/WebAuthn and deploy/execute flow | Current web page is a practice key and verifier demo, not a wallet |
-| P1 | RPC failover list and independent block verification | Single public RPC is a single point of failure |
-| P1 | Indexer for events and status page | No transaction history beyond the three recorded txs |
+| P1 | Independent block verification and second RPC provider | RPC failover list is implemented, but only one public QMS endpoint is known today |
 | P2 | Gas optimisation and parameter study (w, hash, tree height) | Current execute is 1.4M to 1.8M gas |
 | P2 | Load testing, bug bounty, incident drills | Operational readiness |
 | P2 | Legal review of terms, privacy, and jurisdiction | Regulatory exposure with real funds |

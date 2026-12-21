@@ -85,9 +85,10 @@ python verify_account.py         # confirm local current+next keys == chain
 python qg.py execute --to 0x...  # authorise a call with a WOTS signature
 ```
 
-Contracts are covered by a Foundry suite (`forge test`, 20 tests) and the
-Python tooling by 13 unit tests (`python -m unittest discover -s tests_py`).
-CI runs both plus the web build on every push.
+Contracts are covered by a Foundry suite (`forge test`, 21 tests, 96.67% line
+coverage) and the Python tooling by 18 unit tests
+(`python -m unittest discover -s tests_py`). CI runs both, Slither static
+analysis, and the web build on every push.
 
 Set `QG_KEY` (private key of a funded testnet account) or put it in
 `deployer.key`. Get testnet QMS from `https://faucet.testnet.qms.finance`.
@@ -108,9 +109,17 @@ QG_PASSPHRASE='...' python qg.py execute --to 0x...
 pending transactions, and gas wallet balance. It exits 0 when healthy, 1 on
 alert, 2 on error, and can POST alerts to `QMS_ALERT_WEBHOOK`.
 
+`python indexer.py --out history.json` builds a normalized transaction ledger
+from the QMSScan explorer API.
+
+Set `QMS_RPC` to a comma-separated list (for example
+`https://primary,https://backup`) and the Python tooling, web build, and monitor
+try each endpoint in order.
+
 ## Production status and docs
 
 - `PRODUCTION_READINESS.md`: what is done and what still blocks mainnet
+- `AUDIT.md`: scope, invariants, coverage, Slither dispositions, reviewer questions
 - `THREAT_MODEL.md`: assets, actors, mitigations, residual risks
 - `SECURITY.md`: disclosure process and scope
 - `RUNBOOK.md`: operator procedures and incident response

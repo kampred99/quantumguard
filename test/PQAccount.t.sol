@@ -208,6 +208,13 @@ contract PQAccountTest is WOTSHelper {
         require(account.nonce() == 1, "nonce");
     }
 
+    function testReceiveAcceptsQMS() public {
+        vm.deal(address(this), 1 ether);
+        (bool ok,) = address(account).call{value: 1 ether}("");
+        require(ok, "receive failed");
+        require(address(account).balance == 1 ether, "balance");
+    }
+
     function testTwoSequentialRotations() public {
         bytes32 d1 = _digest(address(0xdEaD), 0, "", 0, hashC);
         account.execute(address(0xdEaD), 0, "", 0, sign(seedA, d1), pubA, hashC);

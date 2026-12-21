@@ -7,12 +7,28 @@
 - Deployer/gas wallet: key in `deployer.key`, address recorded in state and on-chain
 - Passphrase source for encrypted state: `QG_PASSPHRASE` or interactive prompt
 
+## RPC endpoints
+
+`QMS_RPC` accepts a comma or newline separated list. `qg.py`, `verify_account.py`,
+`monitor.py`, and the web build (`VITE_QMS_RPC`) try each endpoint in order and
+keep the first one that answers on chain 19480.
+
+```bash
+QMS_RPC='https://rpc.testnet.qms.finance,https://backup.example' python monitor.py
+```
+
 ## Daily health check
 
 ```bash
 python monitor.py            # exit 0 OK, 1 alert, 2 error
 python monitor.py --json --min-balance 0.5
 QMS_ALERT_WEBHOOK=https://hooks.example/... python monitor.py
+```
+
+Transaction history for dashboards or audits:
+
+```bash
+python indexer.py --out history.json
 ```
 
 Exit 1 means at least one alert was raised: account locked, wrong key hash,

@@ -5,7 +5,7 @@ directly from `https://rpc.testnet.qms.finance` (the RPC sends
 `access-control-allow-origin: *`), runs the WOTS signer in a Web Worker, and
 verifies recorded `execute` transactions in the browser.
 
-No backend, no functions, no environment variables.
+No backend and no functions. Optional build-time variable `VITE_QMS_RPC` takes a comma-separated RPC list (default `https://rpc.testnet.qms.finance`); if you change it, add the hosts to `connect-src` in `public/_headers`.
 
 ## Local
 

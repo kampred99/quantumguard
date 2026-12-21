@@ -1,7 +1,7 @@
 import {
   ACCOUNT,
   CHAIN_ID,
-  RPC,
+  RPC_LIST,
   keccak,
   concat,
   bytesToHex,
@@ -41,11 +41,11 @@ function formatInt(value) {
 /* ---------------------------------------------------------------- RPC */
 let rpcId = 1;
 
-async function rpc(method, params = [], timeoutMs = 15000) {
+async function rpcOnce(url, method, params, timeoutMs) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(RPC, {
+    const res = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: rpcId++, method, params }),
@@ -64,6 +64,18 @@ async function rpc(method, params = [], timeoutMs = 15000) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function rpc(method, params = [], timeoutMs = 15000) {
+  let lastError = null;
+  for (const url of RPC_LIST) {
+    try {
+      return await rpcOnce(url, method, params, timeoutMs);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError || new Error('no RPC endpoint configured');
 }
 
 async function ethCall(to, data) {

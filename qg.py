@@ -233,14 +233,32 @@ def action_digest(
     return keccak(encoded)
 
 
+def rpc_urls() -> list[str]:
+    """Candidate RPC endpoints from QMS_RPC (comma or newline separated)."""
+    raw = os.environ.get("QMS_RPC", RPC)
+    urls = [u.strip() for u in raw.replace("\n", ",").split(",") if u.strip()]
+    return urls or [RPC]
+
+
 def w3conn(proxy: str | None = None) -> Web3:
-    kw = {"timeout": 30}
-    if proxy:
-        kw["proxies"] = {"http": proxy, "https": proxy}
-    w3 = Web3(Web3.HTTPProvider(RPC, request_kwargs=kw))
-    assert w3.is_connected(), "RPC unreachable"
-    assert w3.eth.chain_id == CHAIN_ID, f"wrong chain {w3.eth.chain_id}"
-    return w3
+    errors = []
+    for url in rpc_urls():
+        kw = {"timeout": 30}
+        if proxy:
+            kw["proxies"] = {"http": proxy, "https": proxy}
+        try:
+            w3 = Web3(Web3.HTTPProvider(url, request_kwargs=kw))
+            if not w3.is_connected():
+                errors.append(f"{url}: unreachable")
+                continue
+            chain = w3.eth.chain_id
+            if chain != CHAIN_ID:
+                errors.append(f"{url}: wrong chain {chain}")
+                continue
+            return w3
+        except Exception as exc:
+            errors.append(f"{url}: {exc}")
+    raise RuntimeError("no working RPC: " + "; ".join(errors))
 
 
 def _hnorm(h) -> str:

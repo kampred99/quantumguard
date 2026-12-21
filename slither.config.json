@@ -1,0 +1,14 @@
+{
+  "exclude_informational": false,
+  "exclude_optimization": true,
+  "fail_on": "none",
+  "detectors_to_exclude": [
+    "arbitrary-send-eth",
+    "missing-zero-check",
+    "reentrancy-events",
+    "uninitialized-local",
+    "assembly",
+    "low-level-calls",
+    "immutable-states"
+  ]
+}

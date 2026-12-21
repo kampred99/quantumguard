@@ -7,6 +7,10 @@ export const LEN = 34;
 export const MAX_DIGIT = 255;
 export const CHAIN_ID = 19480;
 export const RPC = 'https://rpc.testnet.qms.finance';
+export const RPC_LIST = ((import.meta.env && import.meta.env.VITE_QMS_RPC) || RPC)
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
 export const EXPLORER = 'https://testnet.qmsscan.io';
 export const ACCOUNT = '0x8a42e69FA0ED8D5f83E9AFA09da490C717630888';
 
