@@ -73,7 +73,7 @@ until the chain shows the expected rotation. Resolve with:
 | `verify_account.py` says current mismatch | Chain vs local `currentKeyHash` | Do not sign. Restore encrypted backup if it matches, else deploy a new account |
 | next mismatch | Chain vs local `nextKeyHash` | Do not sign; reconcile pending tx or restore backup |
 | Account locked | `locked()` true | Irreversible; migrate funds only if a valid signed call existed before lock; otherwise new account |
-| Key reuse suspected | Two signatures with same `currentKeyHash` | Treat account compromised; move funds with next key if still valid, then rotate or redeploy |
+| Key reuse suspected | Two signatures with same `currentKeyHash` | Treat account compromised; move funds with next key if still valid, then rotate or deploy a new account |
 | Gas low | `monitor.py` gas balance | Top up deployer wallet from faucet or treasury before next execute |
 | RPC error | `monitor.py` exit 2 | Try alternate RPC endpoint; do not sign until state is re-read from a trusted node |
 | Web deploy broken | Cloudflare Pages build | Build locally with `cd web && npm run build`; verify CSP headers and RPC CORS |

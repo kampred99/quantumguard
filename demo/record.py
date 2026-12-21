@@ -65,7 +65,7 @@ def assert_state_synced(state: dict) -> None:
     would promote the wrong key and lock the account out.
     """
     if state.get("_locked"):
-        raise SystemExit("account is locked — redeploy before recording")
+        raise SystemExit("account is locked — deploy a new account before recording")
     on_cur = _norm(state["_keyhash"])
     loc_cur = _norm(state["current"]["public_hash"])
     on_next = _norm(state["_nexthash"])
@@ -77,7 +77,7 @@ def assert_state_synced(state: dict) -> None:
             f"  local current key    : 0x{loc_cur}\n"
             f"  chain nextKeyHash    : 0x{on_next}\n"
             f"  local next key       : 0x{loc_next}\n"
-            "Reconcile a pending_tx (qg.py execute) or redeploy before recording."
+            "Reconcile a pending_tx (qg.py execute) or deploy a new account before recording."
         )
 
 

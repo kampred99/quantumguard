@@ -66,5 +66,5 @@ and the US. Still free and rate limited; higher limits handled by dRPC directly.
 
 The reason for choosing hash-based signatures is unchanged and now freshly
 verified. What changed is every deployment artefact: the contract had to be
-redeployed and re-verified, and the demo video now documents a state that no
+deployed anew and re-verified, and the demo video now documents a state that no
 longer exists on chain.

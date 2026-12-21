@@ -416,7 +416,7 @@ def cmd_execute(args):
     if on_next != loc_next:
         raise SystemExit(
             f"local next key != on-chain nextKeyHash\n  chain: {on_next}\n  local: {loc_next}\n"
-            "state is out of sync; reconcile or redeploy before signing"
+            "state is out of sync; reconcile or deploy a new account before signing"
         )
 
     n = c.functions.nonce().call()

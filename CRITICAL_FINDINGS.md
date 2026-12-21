@@ -87,13 +87,13 @@ present) and consider binding the account's `seed`/`currentKeyHash`.
 3. Put `newNextHash`, `newNextSeed` into `actionDigest`.
 4. Remove `nextSeed` from the event; non-zero checks in constructor; add tests
    with a third-party "attacker" key to `selftest` (sign with `keygen(seed)`).
-5. Redeploy and re-verify on Testnet 2, then update README/demo/application
+5. Deploy a new instance and verify on Testnet 2, then update README/demo/application
    addresses (current README address has no code).
 
 
 ## Resolution (v2, latest deployment 22 Dec 2026)
 
-Both critical issues are fixed in the contracts and redeployed:
+Both critical issues are fixed in the contracts and shipped in the latest deployment:
 
 - Public hash chain `step(i, v) = keccak256("QG-WOTS-v2" ‖ uint8(i) ‖ v)`; the
   secret seed lives only in the local state file. `seed` / `nextSeed` storage

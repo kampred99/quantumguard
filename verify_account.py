@@ -3,7 +3,7 @@
 
 Exits non-zero when the local key no longer controls the deployed account,
 which happens if a rotation was never persisted. In that case the account is
-unrecoverable by design (one-time keys) and must be redeployed.
+unrecoverable by design (one-time keys) and a new account must be deployed.
 """
 import json
 import sys
@@ -44,9 +44,9 @@ def main() -> int:
     if locked:
         print("status  : LOCKED — deployer froze the account")
     elif not cur_ok:
-        print("status  : OUT OF SYNC (currentKeyHash) — redeploy the account")
+        print("status  : OUT OF SYNC (currentKeyHash) — deploy a new account")
     elif not next_ok:
-        print("status  : OUT OF SYNC (nextKeyHash) — do not transact; reconcile or redeploy")
+        print("status  : OUT OF SYNC (nextKeyHash) — do not transact; reconcile or deploy a new account")
     else:
         print("status  : OK")
     return 0 if ok else 1
