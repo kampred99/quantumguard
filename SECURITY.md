@@ -19,7 +19,7 @@ Please do not open a public issue for a live vulnerability.
 
 1. Send a short report to the maintainer contact listed on the repository
    profile (or open a private GitHub security advisory on
-   `geimonline/quantumguard`).
+   `kampred99/quantumguard`).
 2. Include: affected file or contract, impact, reproduction steps or a local
    simulation, and a suggested fix if you have one.
 3. Use a local fork or `eth_call` simulation against Testnet 2. Do not move
