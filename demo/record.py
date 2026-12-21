@@ -24,6 +24,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
 
+import keystore  # noqa: E402
 import qg  # noqa: E402
 
 DEMO = Path(__file__).parent / "index.html"
@@ -36,7 +37,8 @@ def short(h: str, n: int = 20) -> str:
 
 
 def read_state() -> dict:
-    acct = json.loads((ROOT / "account_state.json").read_text())
+    acct, encrypted = keystore.load_state(ROOT / "account_state.json")
+    acct["_encrypted"] = encrypted
     w3 = qg.w3conn()
     c = w3.eth.contract(address=qg.Web3.to_checksum_address(acct["account"]), abi=qg.ABI)
     acct["_nonce"] = c.functions.nonce().call()
@@ -49,7 +51,7 @@ def read_state() -> dict:
 def save_state(state: dict) -> None:
     """Persist rotation keys only; helper fields prefixed with _ stay in memory."""
     clean = {k: v for k, v in state.items() if not k.startswith("_")}
-    (ROOT / "account_state.json").write_text(json.dumps(clean, indent=2))
+    keystore.save_state(ROOT / "account_state.json", clean, encrypted=bool(state.get("_encrypted")))
 
 
 def _norm(h) -> str:

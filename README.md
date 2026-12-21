@@ -76,16 +76,45 @@ recording. Re-record with `python demo/record.py --execute`.
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
-pip install web3 eth-account py-solc-x
+pip install -r requirements.txt
 python build_compile.py          # compile to build/
 python qg.py selftest            # sign/verify 20 random digests + tamper check
 python qg.py deploy              # deploy a new PQAccount
-python verify_account.py         # confirm local key == chain key
+python verify_account.py         # confirm local current+next keys == chain
 python qg.py execute --to 0x...  # authorise a call with a WOTS signature
 ```
 
+Contracts are covered by a Foundry suite (`forge test`, 20 tests) and the
+Python tooling by 13 unit tests (`python -m unittest discover -s tests_py`).
+CI runs both plus the web build on every push.
+
 Set `QG_KEY` (private key of a funded testnet account) or put it in
 `deployer.key`. Get testnet QMS from `https://faucet.testnet.qms.finance`.
+
+## Key storage and monitoring
+
+State holds WOTS secrets. Encrypt it with scrypt + AES-256-GCM and keep an
+encrypted backup:
+
+```bash
+python qg.py encrypt-state                 # prompts for a passphrase
+python qg.py backup --out qg-backup.json   # encrypted copy
+python qg.py restore --in qg-backup.json --force
+QG_PASSPHRASE='...' python qg.py execute --to 0x...
+```
+
+`python monitor.py` checks RPC, contract code, both key hashes, lock state,
+pending transactions, and gas wallet balance. It exits 0 when healthy, 1 on
+alert, 2 on error, and can POST alerts to `QMS_ALERT_WEBHOOK`.
+
+## Production status and docs
+
+- `PRODUCTION_READINESS.md`: what is done and what still blocks mainnet
+- `THREAT_MODEL.md`: assets, actors, mitigations, residual risks
+- `SECURITY.md`: disclosure process and scope
+- `RUNBOOK.md`: operator procedures and incident response
+- `LEGAL_TEMPLATES.md`: terms and privacy starting points (not legal advice)
+- `CRITICAL_FINDINGS.md`: the two v1 flaws with proofs and fixes
 
 ## Web demo
 
@@ -110,13 +139,15 @@ Cloudflare Pages settings and headers are in `web/README.md`.
   layer. This runs entirely in user contracts.
 - **Not audited.** Testnet demonstration only.
 
-## Roadmap (90 days)
+## Roadmap
 
-1. **Weeks 1–4** — contracts, verification library, test suite, verified
-   testnet deployment (done).
-2. **Weeks 5–8** — web demo: upgrade an EOA to a PQ-authorised account, with a
-   side-by-side ECDSA vs WOTS key view.
-3. **Weeks 9–12** — public testnet users, docs, QMS showcase submission.
+1. Done: contracts, verification library, Foundry + Python tests, verified
+   Testnet 2 deployment, web demo, encrypted state, monitoring, threat model.
+2. Next: independent audit, multisig or burned deployer, multi-key tree,
+   relayer with private submission, browser deploy/execute flow, ERC-4337.
+3. Later: mainnet after QMS mainnet, bug bounty, legal review, load testing.
+
+See `PRODUCTION_READINESS.md` for the full checklist.
 
 ## Licence
 

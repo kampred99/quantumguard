@@ -26,10 +26,13 @@ import os
 import secrets
 import time
 from pathlib import Path
+from pathlib import Path
 
 from eth_account import Account
 from web3 import Web3
 from web3.exceptions import TimeExhausted
+
+import keystore
 
 ROOT = Path(__file__).parent
 RPC = os.environ.get("QMS_RPC", "https://rpc.testnet.qms.finance")
@@ -354,6 +357,7 @@ def cmd_deploy(args):
     if state_path.exists():
         backup = ROOT / f"account_state.backup-{int(time.time())}.json"
         backup.write_text(state_path.read_text())
+        os.chmod(backup, 0o600)
         print(f"WARNING: existing account_state.json backed up -> {backup.name}")
     state = {
         "account": addr,
@@ -362,14 +366,17 @@ def cmd_deploy(args):
         "next": nxt,
         "deploy_hash": res["hash"],
     }
-    state_path.write_text(json.dumps(state, indent=2))
-    print("state -> account_state.json")
+    encrypt = bool(os.environ.get("QG_PASSPHRASE"))
+    keystore.save_state(state_path, state, encrypted=encrypt)
+    print(f"state -> account_state.json{' (encrypted)' if encrypt else ''}")
+    if not encrypt:
+        print("note: state holds WOTS secrets; run 'python qg.py encrypt-state' to encrypt it")
 
 
 def cmd_execute(args):
     key = _load_key(args.keyfile)
     state_path = ROOT / "account_state.json"
-    state = json.loads(state_path.read_text())
+    state, encrypted = keystore.load_state(state_path)
     w3 = w3conn(args.proxy)
     acct = Account.from_key(key)
     c = w3.eth.contract(address=Web3.to_checksum_address(state["account"]), abi=ABI)
@@ -385,7 +392,7 @@ def cmd_execute(args):
             state["current"] = ptx["next"]
             state["next"] = ptx["new_next"]
             state.pop("pending_tx", None)
-            state_path.write_text(json.dumps(state, indent=2))
+            keystore.save_state(state_path, state, encrypted=encrypted)
             print(f"reconciled confirmed pending_tx {ptx.get('hash')} -> rotated keys in account_state.json")
         else:
             raise SystemExit(
@@ -442,7 +449,7 @@ def cmd_execute(args):
             "next": nxt,
             "new_next": new_next,
         }
-        state_path.write_text(json.dumps(state, indent=2))
+        keystore.save_state(state_path, state, encrypted=encrypted)
         print(json.dumps({k: v for k, v in {"digest": digest.hex(), "nonce_used": n, **res}.items() if k != "_rcpt"}, indent=2))
         raise SystemExit(
             f"WARNING: execute tx {res['hash']} broadcast but receipt timed out; "
@@ -453,24 +460,53 @@ def cmd_execute(args):
         state["current"] = nxt
         state["next"] = new_next
         state.pop("pending_tx", None)
-        state_path.write_text(json.dumps(state, indent=2))
+        keystore.save_state(state_path, state, encrypted=encrypted)
     print(json.dumps({k: v for k, v in {"digest": digest.hex(), "nonce_used": n, **res}.items() if k != "_rcpt"}, indent=2))
     if res["status"] != 1:
         raise SystemExit("execute reverted; account_state.json left untouched")
     print("keys rotated -> account_state.json")
 
 
+def cmd_encrypt_state(_args):
+    keystore.encrypt_file(ROOT / "account_state.json")
+    print("state encrypted with scrypt + AES-256-GCM")
+
+
+def cmd_backup(args):
+    keystore.export_backup(ROOT / "account_state.json", Path(args.out))
+
+
+def cmd_restore(args):
+    keystore.import_backup(Path(args.input), ROOT / "account_state.json", force=args.force)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["keys", "selftest", "deploy", "execute"])
+    ap.add_argument(
+        "cmd",
+        choices=["keys", "selftest", "deploy", "execute", "encrypt-state", "backup", "restore"],
+    )
     ap.add_argument("--keyfile", default="deployer.key")
     ap.add_argument("--proxy", default=None)
     ap.add_argument("--to", default="0x000000000000000000000000000000000000dEaD")
     ap.add_argument("--data", default="0x")
     ap.add_argument("--value", type=int, default=0)
     ap.add_argument("--gas", type=int, default=0)
+    ap.add_argument("--out", default="quantumguard-backup.json")
+    ap.add_argument("--in", dest="input", default=None)
+    ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
-    {"keys": cmd_keys, "selftest": cmd_selftest, "deploy": cmd_deploy, "execute": cmd_execute}[args.cmd](args)
+    if args.cmd == "restore" and not args.input:
+        ap.error("restore needs --in <backup file>")
+    {
+        "keys": cmd_keys,
+        "selftest": cmd_selftest,
+        "deploy": cmd_deploy,
+        "execute": cmd_execute,
+        "encrypt-state": cmd_encrypt_state,
+        "backup": cmd_backup,
+        "restore": cmd_restore,
+    }[args.cmd](args)
 
 
 if __name__ == "__main__":

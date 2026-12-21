@@ -9,6 +9,7 @@ import json
 import sys
 from pathlib import Path
 
+import keystore
 import qg
 
 ROOT = Path(__file__).parent
@@ -18,7 +19,7 @@ def main() -> int:
     if not (ROOT / "account_state.json").exists():
         print("no account_state.json — run: python qg.py deploy")
         return 2
-    st = json.loads((ROOT / "account_state.json").read_text())
+    st, _encrypted = keystore.load_state(ROOT / "account_state.json")
     w3 = qg.w3conn()
     c = w3.eth.contract(address=qg.Web3.to_checksum_address(st["account"]), abi=qg.ABI)
     def norm(h):

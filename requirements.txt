@@ -1,0 +1,4 @@
+web3>=8,<9
+eth-account>=0.13
+py-solc-x>=2
+cryptography>=43

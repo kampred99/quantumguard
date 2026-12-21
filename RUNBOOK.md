@@ -1,0 +1,87 @@
+# Operator runbook
+
+## Environment
+
+- Network: QMS Testnet 2, chain 19480, RPC `https://rpc.testnet.qms.finance`
+- State file: `account_state.json` (plaintext or encrypted envelope)
+- Deployer/gas wallet: key in `deployer.key`, address recorded in state and on-chain
+- Passphrase source for encrypted state: `QG_PASSPHRASE` or interactive prompt
+
+## Daily health check
+
+```bash
+python monitor.py            # exit 0 OK, 1 alert, 2 error
+python monitor.py --json --min-balance 0.5
+QMS_ALERT_WEBHOOK=https://hooks.example/... python monitor.py
+```
+
+Exit 1 means at least one alert was raised: account locked, wrong key hash,
+unresolved `pending_tx`, low gas wallet, missing code, or missing finality.
+Keep at least 0.5 QMS in the gas wallet; automated top-up is not implemented.
+
+Suggested cron on a host that holds the state:
+
+```cron
+*/15 * * * * cd /opt/quantumguard && /usr/bin/flock -n /tmp/qg.lock python3 monitor.py >> monitor.log 2>&1
+```
+
+## Deploying a new account
+
+```bash
+python -m unittest discover -s tests_py
+python qg.py selftest
+QG_PASSPHRASE='strong passphrase' python qg.py deploy   # writes encrypted state
+python verify_account.py
+python monitor.py
+```
+
+The previous `account_state.json` is copied to `account_state.backup-<ts>.json`
+before a new deployment. Backups contain keys; keep them 0600 and delete old
+ones after a rotation is confirmed.
+
+## Encrypting existing state and backups
+
+```bash
+python qg.py encrypt-state                 # prompts twice, converts in place
+python qg.py backup --out /secure/qg-backup.json
+python qg.py restore --in /secure/qg-backup.json --force
+```
+
+`restore` refuses to overwrite a live state file unless `--force` is given.
+After restoring, run `verify_account.py` before signing anything.
+
+## Executing an action
+
+```bash
+python verify_account.py    # local current AND next must match chain
+python qg.py execute --to 0x... --data 0x...
+```
+
+If the receipt times out, `qg.py` saves `pending_tx` and refuses to sign again
+until the chain shows the expected rotation. Resolve with:
+
+1. Check the saved tx hash on the explorer.
+2. If confirmed, run `python qg.py execute ...` again; reconciliation updates
+   local state before building the next transaction.
+3. If dropped, remove `pending_tx` only after confirming `nonce()` and both key
+   hashes on-chain; never reuse the signing key for a different digest.
+
+## Incident response
+
+| Symptom | Check | Action |
+|---|---|---|
+| `verify_account.py` says current mismatch | Chain vs local `currentKeyHash` | Do not sign. Restore encrypted backup if it matches, else deploy a new account |
+| next mismatch | Chain vs local `nextKeyHash` | Do not sign; reconcile pending tx or restore backup |
+| Account locked | `locked()` true | Irreversible; migrate funds only if a valid signed call existed before lock; otherwise new account |
+| Key reuse suspected | Two signatures with same `currentKeyHash` | Treat account compromised; move funds with next key if still valid, then rotate or redeploy |
+| Gas low | `monitor.py` gas balance | Top up deployer wallet from faucet or treasury before next execute |
+| RPC error | `monitor.py` exit 2 | Try alternate RPC endpoint; do not sign until state is re-read from a trusted node |
+| Web deploy broken | Cloudflare Pages build | Build locally with `cd web && npm run build`; verify CSP headers and RPC CORS |
+
+## Key hygiene
+
+- Never commit `account_state*.json`, `github.txt`, `deployer.key`, or backups.
+- Run `python qg.py encrypt-state` before holding anything of value.
+- Use one machine as the signer; do not copy plaintext state between devices.
+- Rotate the deployer to multisig before mainnet, or burn the role if freeze is
+  not needed.
