@@ -3,7 +3,7 @@
 A post-quantum account for the QMS testnet: transactions authorised by a
 hash-based one-time signature instead of an ECDSA private key.
 
-**Live on QMS Testnet (chain 19480):** [`0xdF59d13E03928a95A6A9BA5c9c1E815976D64778`](https://testnet.qmsscan.io/address/0xdF59d13E03928a95A6A9BA5c9c1E815976D64778) — source verified.
+**Live on QMS Testnet (chain 19480):** [`0x3588AF81E32Aa1522Fe1dB0F7d28160b3B0303Fe`](https://testnet.qmsscan.io/address/0x3588AF81E32Aa1522Fe1dB0F7d28160b3B0303Fe) — source verified.
 
 ## Why
 
@@ -24,7 +24,7 @@ broken by Shor's algorithm.
 |---|---|---|---|
 | ECDSA (today) | yes | 65 B | ~3k |
 | ML-DSA (lattice) | **no** — needs KZG | 2.4 KB | n/a |
-| WOTS w=8 (this repo) | **yes** | 1088 B | ~1.55M |
+| WOTS w=8 (this repo) | **yes** | 1088 B | ~1.7M |
 | SPHINCS+ | yes | 8–17 KB | much higher |
 
 See [`DESIGN.md`](DESIGN.md) for the parameter set, hash chain definition and
@@ -45,11 +45,26 @@ verification.json    # compiler settings used by QMSScan
 
 | Step | Tx | Gas |
 |---|---|---|
-| Deploy (verified) | `e37a17f38987f71b04…` | 666,984 |
-| Execute (WOTS-authorised) | see `demo/video/quantumguard-demo.webm` | 1.55M |
+| Deploy (verified, 157481) | `3ba1d05d184f5be9…` | 609,430 |
+| Execute (WOTS-authorised, 157490) | `85bfa85eb1273b7b…` | 1,488,946 |
+| Execute (demo video, 157487) | `b3f54c054546b5e9…` | 1,805,311 |
 
 Account `nonce()` advances and `currentKeyHash()` changes after every execute:
 the one-time key is burned and a pre-committed next key takes over.
+
+## Security (v2, 18 Dec 2026)
+
+The first deployment stored the WOTS signing seed on-chain and left the
+next-key commitment outside the signed digest. Both are fixed in v2:
+
+- the hash chain uses only public domain separation (`"QG-WOTS-v2"` + index);
+  verification needs the public key endpoints, and no secret is stored or
+  emitted on-chain
+- `actionDigest` includes `newNextHash`, so a relayer cannot swap in a
+  different next key
+- checksum is the standard base-256 checksum, and zero keys are rejected
+
+Details in `CRITICAL_FINDINGS.md`.
 
 ## Demo video
 
@@ -77,7 +92,7 @@ Set `QG_KEY` (private key of a funded testnet account) or put it in
 - **One-time keys.** WOTS signs one digest per key. `PQAccount` rotates keys
   after every use; reuse would allow forgery. Production systems need an XMSS
   tree or a stateless scheme (SPHINCS+).
-- **Gas.** ~1.55M per authorisation, about 4% of a QMS block. Fine for a
+- **Gas.** ~1.7M per authorisation, about 5% of a QMS block. Fine for a
   preview, too heavy for routine high-frequency use.
 - **Not a protocol feature.** QMS v0.1 has no native PQ accounts or finality
   layer. This runs entirely in user contracts.

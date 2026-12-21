@@ -10,3 +10,8 @@ githubapikey.txt
 *.key
 *.token
 *.txt.tmp
+github.txt
+github*.txt
+account_state*.json
+*.bak
+.env

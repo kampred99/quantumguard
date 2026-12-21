@@ -35,9 +35,13 @@ WOTS is a **one-time** signature. Signing two different digests with the same
 key leaks chain positions and enables forgery. QuantumGuard therefore rotates
 to a fresh key pair after every successful verification:
 
-1. `authorize()` verifies the signature and immediately stores the *next*
-   public key hash, invalidating the used one.
-2. Used keys are recorded in a mapping; a replayed signature reverts.
+1. `execute()` verifies the signature and immediately promotes the
+   pre-committed *next* public key hash to current, invalidating the used one.
+2. The action digest includes `chainid`, `address(this)`, the target call and
+   `newNextHash`; a replayed signature or a swapped next-key commitment reverts.
+
+The hash chain uses only public domain separation (`"QG-WOTS-v2"` + index), so
+no secret is stored or emitted on-chain; the secret seed stays off-chain.
 
 This is the same trade-off real hash-based schemes make; SPHINCS+ solves it
 with a hypertree at the cost of much larger signatures (~8–17 KB) and higher
@@ -47,8 +51,8 @@ verification gas.
 
 | Operation | Approx gas |
 |-----------|-----------|
-| WOTS verify (worst case, 34 × 128 avg keccak) | ~180k–320k |
-| Account authorisation (verify + nonce + rotate) | ~220k–380k |
+| WOTS verify (34 chains, ~128 keccak avg each) | ~1.1M–1.6M |
+| Full `execute` (verify + nonce + rotate + call) | ~1.4M–1.8M |
 
 QMS block gas limit is 36M, so verification costs well under 1% of a block.
 

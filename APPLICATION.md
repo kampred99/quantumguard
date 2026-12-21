@@ -26,7 +26,7 @@ Copy-paste each block into the matching form field. Text is English.
 > networks. QuantumGuard is my first post-quantum implementation: a hash-based
 > signature scheme verified on-chain and shipped to QMS Testnet, with source
 > verification and reproducible builds.
-> **Links:** `github.com/geimonline/quantumguard`
+> **Links:** `github.com/<handle>/quantumguard`
 
 ---
 
@@ -57,15 +57,15 @@ Copy-paste each block into the matching form field. Text is English.
 > shipping we verified the constraints that make this non-obvious: QMS v0.1
 > rejects blob transactions, so the KZG precompile is inactive and lattice
 > schemes cannot be verified on-chain — hash-based signatures are the only
-> post-quantum family that works here. We measured real gas (~1.55M per
+> post-quantum family that works here. We measured real gas (~1.7M per
 > authorisation) rather than guessing.
 
 **Current status:** Live on testnet — deployed, source verified, multiple
 authorised executions, key rotation confirmed on-chain.
 
 **Links:**
-- Repo: `github.com/geimonline/quantumguard`
-- Contract: `https://testnet.qmsscan.io/address/0x2504F2793886d959e5671e4027d290b736df8306`
+- Repo: `github.com/<handle>/quantumguard`
+- Contract: `https://testnet.qmsscan.io/address/0x3588AF81E32Aa1522Fe1dB0F7d28160b3B0303Fe`
 - Demo video: _(record a 60–90s screen capture: deploy, sign, execute, key rotates)_
 
 **Category:** Infrastructure / developer tooling / account security

@@ -21,16 +21,33 @@ def main() -> int:
     st = json.loads((ROOT / "account_state.json").read_text())
     w3 = qg.w3conn()
     c = w3.eth.contract(address=qg.Web3.to_checksum_address(st["account"]), abi=qg.ABI)
-    on_chain = c.functions.currentKeyHash().call().hex().replace("0x", "")
-    local = st["current"]["public_hash"].replace("0x", "")
+    def norm(h):
+        return h.lower().replace("0x", "")
+
+    on_chain = norm(c.functions.currentKeyHash().call().hex())
+    local = norm(st["current"]["public_hash"])
+    on_next = norm(c.functions.nextKeyHash().call().hex())
+    local_next = norm(st["next"]["public_hash"])
     nonce = c.functions.nonce().call()
-    ok = on_chain == local
+    locked = c.functions.locked().call()
+    cur_ok = on_chain == local
+    next_ok = on_next == local_next
+    ok = cur_ok and next_ok and not locked
     print(f"account : {st['account']}")
     print(f"nonce   : {nonce}")
-    print(f"locked  : {c.functions.locked().call()}")
-    print(f"chain   : 0x{on_chain}")
-    print(f"local   : 0x{local}")
-    print("status  :", "OK" if ok else "OUT OF SYNC — redeploy the account")
+    print(f"locked  : {locked}")
+    print(f"chain   : current 0x{on_chain}")
+    print(f"local   : current 0x{local}")
+    print(f"chain   : next    0x{on_next}")
+    print(f"local   : next    0x{local_next}")
+    if locked:
+        print("status  : LOCKED — deployer froze the account")
+    elif not cur_ok:
+        print("status  : OUT OF SYNC (currentKeyHash) — redeploy the account")
+    elif not next_ok:
+        print("status  : OUT OF SYNC (nextKeyHash) — do not transact; reconcile or redeploy")
+    else:
+        print("status  : OK")
     return 0 if ok else 1
 
 

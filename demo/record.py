@@ -41,34 +41,70 @@ def read_state() -> dict:
     c = w3.eth.contract(address=qg.Web3.to_checksum_address(acct["account"]), abi=qg.ABI)
     acct["_nonce"] = c.functions.nonce().call()
     acct["_keyhash"] = c.functions.currentKeyHash().call().hex()
+    acct["_nexthash"] = c.functions.nextKeyHash().call().hex()
     acct["_locked"] = c.functions.locked().call()
     return acct
 
 
-def assert_state_synced(state: dict) -> None:
-    """Fail fast when the local key does not match the chain.
+def save_state(state: dict) -> None:
+    """Persist rotation keys only; helper fields prefixed with _ stay in memory."""
+    clean = {k: v for k, v in state.items() if not k.startswith("_")}
+    (ROOT / "account_state.json").write_text(json.dumps(clean, indent=2))
 
-    A local/chain mismatch means a previous run broadcast a transaction whose
-    result was never written back (the rotated key is then unrecoverable), so
-    the account must be redeployed before recording again.
+
+def _norm(h) -> str:
+    return str(h).lower().replace("0x", "")
+
+
+def assert_state_synced(state: dict) -> None:
+    """Fail fast when the local keys do not match the chain.
+
+    Both currentKeyHash and nextKeyHash must match, otherwise the next execute
+    would promote the wrong key and lock the account out.
     """
-    on_chain = state["_keyhash"].replace("0x", "")
-    current = state["current"]["public_hash"].replace("0x", "")
-    if on_chain != current:
+    if state.get("_locked"):
+        raise SystemExit("account is locked — redeploy before recording")
+    on_cur = _norm(state["_keyhash"])
+    loc_cur = _norm(state["current"]["public_hash"])
+    on_next = _norm(state["_nexthash"])
+    loc_next = _norm(state["next"]["public_hash"])
+    if on_cur != loc_cur or on_next != loc_next:
         raise SystemExit(
             "account_state.json is out of sync with the chain:\n"
-            f"  chain currentKeyHash : 0x{on_chain}\n"
-            f"  local current key    : 0x{current}\n"
-            "The rotated key from the last run was not persisted. Redeploy with\n"
-            "  rm account_state.json && python qg.py deploy\n"
-            "and verify the new address before recording."
+            f"  chain currentKeyHash : 0x{on_cur}\n"
+            f"  local current key    : 0x{loc_cur}\n"
+            f"  chain nextKeyHash    : 0x{on_next}\n"
+            f"  local next key       : 0x{loc_next}\n"
+            "Reconcile a pending_tx (qg.py execute) or redeploy before recording."
         )
+
+
+def reconcile_pending(state: dict) -> dict:
+    """Resolve a previously broadcast-but-unconfirmed execute before signing again."""
+    ptx = state.get("pending_tx")
+    if not ptx:
+        return state
+    ok = (_norm(state["_keyhash"]) == _norm(ptx["next"]["public_hash"])
+          and _norm(state["_nexthash"]) == _norm(ptx["new_next"]["public_hash"]))
+    if not ok:
+        raise SystemExit(
+            f"pending_tx {ptx.get('hash')} unresolved (chain current 0x{_norm(state['_keyhash'])[:16]}.., "
+            f"next 0x{_norm(state['_nexthash'])[:16]}..); refusing to reuse a WOTS key"
+        )
+    state["current"] = ptx["next"]
+    state["next"] = ptx["new_next"]
+    state.pop("pending_tx", None)
+    save_state(state)
+    print(f"reconciled pending_tx {ptx.get('hash')} -> state synced")
+    return state
 
 
 def run(execute: bool):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     state = read_state()
+    n_before = state["_nonce"]
     if execute:
+        state = reconcile_pending(state)
         assert_state_synced(state)
 
     with sync_playwright() as p:
@@ -134,19 +170,21 @@ def run(execute: bool):
             )
             target = qg.Web3.to_checksum_address("0x000000000000000000000000000000000000dEaD")
             n = c.functions.nonce().call()
-            digest = qg.action_digest(qg.CHAIN_ID, state["account"], target, 0, b"", n)
-            sig = qg.sign(state["current"], digest)
+            n_before = n
             nxt = qg.keygen()
+            digest = qg.action_digest(
+                qg.CHAIN_ID, state["account"], target, 0, b"", n, nxt["public_hash"]
+            )
+            sig = qg.sign(state["current"], digest)
             tx = c.functions.execute(
                 target, 0, b"", n, sig,
                 bytes.fromhex(state["current"]["public"]),
                 bytes.fromhex(nxt["public_hash"]),
-                bytes.fromhex(nxt["seed"]),
             ).build_transaction({
                 "from": state["deployer"],
                 "nonce": w3.eth.get_transaction_count(state["deployer"]),
                 "chainId": qg.CHAIN_ID,
-                "gas": 2_200_000,
+                "gas": 2_500_000,
             })
 
             # Broadcast, but keep rendering while the receipt is pending so the
@@ -189,14 +227,32 @@ def run(execute: bool):
                 # Persist the rotation immediately: the key that just signed is
                 # burned on-chain, so losing this state makes the account
                 # unusable (the pre-committed next key cannot be recovered).
-                state["current"] = nxt
-                state["next"] = qg.keygen()
+                # chain promotes the pre-committed next key; the fresh key
+                # becomes the new next (same order as qg.py cmd_execute)
+                state["current"] = state["next"]
+                state["next"] = nxt
+                state.pop("pending_tx", None)
+                save_state(state)
                 state["_nonce"] = n + 1
-                state["_keyhash"] = nxt["public_hash"]
-                (ROOT / "account_state.json").write_text(json.dumps(state, indent=2))
+                state["_keyhash"] = c.functions.currentKeyHash().call().hex()
                 page.evaluate(
                     "() => document.getElementById('exec-note').textContent ="
                     " 'Status 1 — verified on-chain, key rotated.'"
+                )
+            elif rcpt is None:
+                # Broadcast but no receipt yet: the one-time key is in the wild.
+                # Record pending_tx so the next run reconciles instead of reusing it.
+                state["pending_tx"] = {
+                    "hash": txh.hex(),
+                    "nonce_used": n,
+                    "digest": digest.hex(),
+                    "next": state["next"],
+                    "new_next": nxt,
+                }
+                save_state(state)
+                print(f"WARNING: tx {txh.hex()} still pending after timeout; saved pending_tx")
+                page.evaluate(
+                    "() => document.getElementById('exec-note').textContent = 'pending — state saved'"
                 )
             else:
                 page.evaluate(
@@ -205,7 +261,7 @@ def run(execute: bool):
         else:
             page.evaluate(
                 "() => { document.getElementById('tx').textContent = 'cached run';"
-                " document.getElementById('gas').textContent = '1,553,485'; }"
+                " document.getElementById('gas').textContent = '~1.7M'; }"
             )
 
         mark("f3")
@@ -249,7 +305,7 @@ def run(execute: bool):
         final.unlink()
     src.rename(final)
     print(f"video -> {final} ({final.stat().st_size/1024/1024:.1f} MB)")
-    print(f"nonce {state['_nonce']} -> {after['_nonce']}")
+    print(f"nonce {n_before} -> {after['_nonce']}")
     print(f"key   {keyhash_before[:18]}… -> 0x{after['_keyhash'][:16]}…")
 
 

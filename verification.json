@@ -8,6 +8,6 @@
   "evmVersion": "cancun",
   "license": "MIT",
   "contract": "PQAccount.sol:PQAccount",
-  "contractAddress": "0x2504F2793886d959e5671e4027d290b736df8306",
-  "explorer": "https://testnet.qmsscan.io/address/0x2504F2793886d959e5671e4027d290b736df8306"
+  "contractAddress": "0x3588AF81E32Aa1522Fe1dB0F7d28160b3B0303Fe",
+  "explorer": "https://testnet.qmsscan.io/address/0x3588AF81E32Aa1522Fe1dB0F7d28160b3B0303Fe"
 }

@@ -12,18 +12,20 @@ pragma solidity 0.8.26;
  * need nothing beyond keccak256 and rest on preimage resistance, which Shor's
  * algorithm does not break.
  *
- * Canonical hash chain (must match the off-chain signer exactly):
+ * Canonical public hash chain (verification needs NO secret material):
  *
- *     chain_0(i) = keccak256(seed ‖ i)
- *     chain_k(i) = keccak256(seed ‖ i ‖ chain_{k-1}(i))   for k >= 1
+ *     step(i, v)   = keccak256("QG-WOTS-v2" ‖ uint8(i) ‖ v)
+ *     chain_0(i)   = private base value (off-chain only)
+ *     chain_k(i)   = step(i, chain_{k-1}(i))   for k >= 1
  *
- * where `seed` is the public 32-byte WOTS seed, `i` is a single byte chain
- * index, and every intermediate value is 32 bytes. Prefixing every step with
- * `seed` gives domain separation between chains and prevents the
- * "collide an intermediate value with a first step" attack.
+ * The chain function only uses public constants and the chain index, so the
+ * verifier never needs any part of the signing key. The private key is the 34
+ * base values chain_0(i), derived off-chain from a secret seed that is never
+ * stored or emitted on-chain.
  *
  * Parameter set: n = 32, w = 8, len_1 = 32, len_2 = 2, len = 34.
  * Public key = 34 chain endpoints (1088 bytes). Signature = 34 chain values.
+ * Checksum = sum(255 - d_i) encoded in two base-256 bytes.
  *
  * One-time use: a WOTS key pair signs at most one digest. PQAccount rotates
  * keys after each use; nothing here can enforce that on its own.
@@ -35,6 +37,8 @@ library WOTSVerifier {
     uint256 internal constant LEN = 34;
     uint256 internal constant MAX_DIGIT = 255;
 
+    bytes10 internal constant DOMAIN = "QG-WOTS-v2";
+
     error BadLength();
 
     /// @notice Serialized length of a public key or signature, in bytes.
@@ -43,7 +47,7 @@ library WOTSVerifier {
     }
 
     /**
-     * @notice Decompose a digest into 34 base-256 digits plus a checksum.
+     * @notice Decompose a digest into 32 base-256 digits plus a two-byte checksum.
      * @dev The checksum prevents an attacker from raising a digit (fewer hash
      *      steps are needed to reach the public key endpoint).
      */
@@ -54,32 +58,22 @@ library WOTSVerifier {
             d[i] = v;
             csum += MAX_DIGIT - v;
         }
-        uint256 c = csum << 3;
-        d[LEN1] = uint8(c >> 8);
-        d[LEN1 + 1] = uint8(c);
+        d[LEN1] = uint8(csum >> 8);
+        d[LEN1 + 1] = uint8(csum);
     }
 
-    /// @notice One step of the canonical hash chain for element `index`.
-    function step(bytes32 seed, uint8 index, bytes32 prev) internal pure returns (bytes32) {
-        return keccak256(abi.encodePacked(seed, index, prev));
-    }
-
-    /// @notice Compute chain_k(index), starting from the secret base value.
-    function chainFrom(bytes32 seed, uint8 index, uint256 k) internal pure returns (bytes32 v) {
-        v = keccak256(abi.encodePacked(seed, index));
-        for (uint256 s = 0; s < k; s++) {
-            v = step(seed, index, v);
-        }
+    /// @notice Public one-step hash chain for element `index`.
+    function step(uint8 index, bytes32 prev) internal pure returns (bytes32) {
+        return keccak256(abi.encodePacked(DOMAIN, index, prev));
     }
 
     /**
-     * @notice Verify a WOTS signature over `digest`.
+     * @notice Verify a WOTS signature over `digest` against a public key.
      * @param digest    32-byte digest produced by the calling account
      * @param signature 34 chained values, 32 bytes each
      * @param publicKey 34 chain endpoints, 32 bytes each
-     * @param seed      public WOTS seed (32 bytes) committed with the key
      */
-    function verify(bytes32 digest, bytes calldata signature, bytes calldata publicKey, bytes32 seed)
+    function verify(bytes32 digest, bytes calldata signature, bytes calldata publicKey)
         internal
         pure
         returns (bool)
@@ -98,7 +92,7 @@ library WOTSVerifier {
             bytes32 v = sigElem;
             uint256 remaining = MAX_DIGIT - d[i];
             for (uint256 s = 0; s < remaining; s++) {
-                v = step(seed, uint8(i), v);
+                v = step(uint8(i), v);
             }
             if (v != pkElem) return false;
         }
