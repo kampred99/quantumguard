@@ -23,7 +23,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: python build_compile.py
       - run: python qg.py selftest
       - run: python -m unittest discover -s tests_py -v
 
