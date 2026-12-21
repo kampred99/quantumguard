@@ -100,7 +100,7 @@
             <h3>Transactions on record</h3>
           </div>
           <p class="section-intro small">
-            Three transactions on Testnet 2, from contract creation to the
+            Four transactions on Testnet 2, from contract creation to the
             latest key rotation. Gas figures are from the receipts.
           </p>
           <ol class="ledger">
@@ -118,7 +118,7 @@
                 <span class="ledger-gas">1,907,890 gas</span>
               </div>
               <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0xbb1a7596dde5bcb78f688a10749786b112e480aa0462ae0e480050dc41365415" rel="noopener">0xbb1a7596…41365415</a>
-              <p class="ledger-note">Block 187,633. Nonce 0 to 1. Recorded for the demo video.</p>
+              <p class="ledger-note">Block 187,633. Nonce 0 to 1. Empty call to 0x…dEaD.</p>
             </li>
             <li>
               <div class="ledger-top">
@@ -127,6 +127,14 @@
               </div>
               <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0x2ea58476e71e5274688f57bf186b66b67e615318efc77efc2d3ebe9b163ab050" rel="noopener">0x2ea58476…163ab050</a>
               <p class="ledger-note">Block 187,636. Nonce 1 to 2. Empty call to 0x…dEaD.</p>
+            </li>
+            <li>
+              <div class="ledger-top">
+                <span class="ledger-kind">Execute</span>
+                <span class="ledger-gas">1,788,283 gas</span>
+              </div>
+              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0xfac656a0f0c66c14ffc05bb41d538e8d585b2eb4e3b8580b624c6b45c24ea949" rel="noopener">0xfac656a0…c24ea949</a>
+              <p class="ledger-note">Block 187,774. Nonce 2 to 3. Recorded for the demo video.</p>
             </li>
           </ol>
         </div>
@@ -245,7 +253,7 @@
       <form class="verify-form" id="verify-form" autocomplete="off">
         <div class="field grow">
           <label for="verify-hash">Transaction hash</label>
-          <input id="verify-hash" name="verify-hash" type="text" spellcheck="false" value="0x2ea58476e71e5274688f57bf186b66b67e615318efc77efc2d3ebe9b163ab050" />
+          <input id="verify-hash" name="verify-hash" type="text" spellcheck="false" value="0xfac656a0f0c66c14ffc05bb41d538e8d585b2eb4e3b8580b624c6b45c24ea949" />
         </div>
         <button class="btn btn-primary" type="submit" id="verify-btn">Check this transaction</button>
       </form>
@@ -278,9 +286,9 @@
           </p>
           <h3>Cost</h3>
           <p>
-            The two recorded executes used 1,907,890 and 1,788,247 gas; the
-            deploy used 609,418. Verification dominates the cost, about 4 to 5
-            percent of a 36M gas block.
+            The three recorded executes used 1,907,890, 1,788,247 and
+            1,788,283 gas; the deploy used 609,418. Verification dominates the
+            cost, about 5 percent of a 36M gas block.
           </p>
         </div>
         <div>

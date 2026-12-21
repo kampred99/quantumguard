@@ -46,8 +46,9 @@ verification.json    # compiler settings used by QMSScan
 | Step | Tx | Gas |
 |---|---|---|
 | Deploy (verified, 187624) | `84c22076b6c5f89a…` | 609,418 |
-| Execute (WOTS-authorised, 187636) | `2ea58476e71e5274…` | 1,788,247 |
-| Execute (demo video, 187633) | `bb1a7596dde5bcb7…` | 1,907,890 |
+| Execute (187633) | `bb1a7596dde5bcb7…` | 1,907,890 |
+| Execute (187636) | `2ea58476e71e5274…` | 1,788,247 |
+| Execute (demo video, 187774) | `fac656a0f0c66c14…` | 1,788,283 |
 
 Account `nonce()` advances and `currentKeyHash()` changes after every execute:
 the one-time key is burned and a pre-committed next key takes over.

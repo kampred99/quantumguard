@@ -109,8 +109,8 @@ Both critical issues are fixed in the contracts and shipped in the latest deploy
   - deploy `84c22076b6c5f89abd0baa7bd56b2e8d038851ec6642c975ad728728aea6e743`
     (block 187624, 609,418 gas)
   - demo execute
-    `bb1a7596dde5bcb78f688a10749786b112e480aa0462ae0e480050dc41365415`
-    (block 187633, 1,907,890 gas, nonce 0 -> 1)
+    `fac656a0f0c66c14ffc05bb41d538e8d585b2eb4e3b8580b624c6b45c24ea949`
+    (block 187774, 1,788,283 gas, nonce 2 -> 3)
   - execute `2ea58476e71e5274688f57bf186b66b67e615318efc77efc2d3ebe9b163ab050`
     (block 187636, 1,788,247 gas, nonce 1 -> 2)
   - `verify_account.py` reports OK after both rotations.
