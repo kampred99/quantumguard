@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QuantumGuard · post-quantum account on QMS Testnet 2</title>
+  <meta name="description" content="QuantumGuard is a WOTS hash-based account on QMS Testnet 2. Read the live contract, run the signer in your browser, and verify a transaction from the chain." />
+  <meta name="color-scheme" content="light" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="sheet header-inner">
+      <a class="wordmark" href="#top">QuantumGuard</a>
+      <nav aria-label="Sections">
+        <a href="#live">Live account</a>
+        <a href="#try">Signer</a>
+        <a href="#verify">Verify a tx</a>
+        <a href="#limits">Limits</a>
+        <a href="https://github.com/kampred99/quantumguard" rel="noopener">Source</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="sheet hero" id="top">
+      <div class="hero-copy">
+        <p class="meta">QMS Testnet 2 · chain 19480</p>
+        <h1>A post-quantum account you can read on-chain.</h1>
+        <p class="lede">
+          QuantumGuard is a WOTS account on QMS Testnet 2. One hash-based key
+          authorises one call, then the contract rotates to a pre-committed
+          next key. No secret is stored on-chain: verification runs on 34
+          public hash chains with keccak256.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#live">Read the live account</a>
+          <a class="text-link" href="#try">Run the signer in your browser</a>
+        </div>
+      </div>
+
+      <aside class="specimen" aria-labelledby="specimen-title" aria-live="polite">
+        <p class="specimen-label" id="specimen-title">Live contract</p>
+        <dl class="specimen-list">
+          <div>
+            <dt>Address</dt>
+            <dd class="mono-wrap" id="hero-address">0x3588AF81E32Aa1522Fe1dB0F7d28160b3B0303Fe</dd>
+          </div>
+          <div>
+            <dt>State</dt>
+            <dd><span class="state-dot" id="hero-dot" aria-hidden="true"></span><span id="hero-state">Reading the chain</span></dd>
+          </div>
+          <div>
+            <dt>Nonce</dt>
+            <dd id="hero-nonce">…</dd>
+          </div>
+          <div>
+            <dt>Current key hash</dt>
+            <dd class="mono-wrap" id="hero-key">…</dd>
+          </div>
+        </dl>
+      </aside>
+    </section>
+
+    <section class="sheet section" id="live" aria-labelledby="live-title">
+      <div class="section-head">
+        <h2 id="live-title">The live account</h2>
+        <p class="section-intro">
+          These values come straight from the chain. The page has no backend;
+          your browser calls the public QMS RPC and renders what it returns.
+        </p>
+      </div>
+
+      <div class="live-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Contract state</h3>
+            <button class="btn btn-quiet" type="button" id="refresh-live">Read the chain again</button>
+          </div>
+          <p class="status-line" id="live-status" role="status" aria-live="polite">Reading the chain…</p>
+          <dl class="data-list" id="live-data" hidden>
+            <div><dt>Address</dt><dd class="mono-wrap">0x3588AF81E32Aa1522Fe1dB0F7d28160b3B0303Fe</dd></div>
+            <div><dt>Deployer</dt><dd class="mono-wrap" id="val-deployer">…</dd></div>
+            <div><dt>Nonce</dt><dd id="val-nonce">…</dd></div>
+            <div><dt>Locked</dt><dd id="val-locked">…</dd></div>
+            <div><dt>Current key hash</dt><dd class="mono-wrap" id="val-current">…</dd></div>
+            <div><dt>Next key hash</dt><dd class="mono-wrap" id="val-next">…</dd></div>
+            <div><dt>Chain ID</dt><dd id="val-chain">…</dd></div>
+            <div><dt>Block at read</dt><dd id="val-block">…</dd></div>
+          </dl>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Transactions on record</h3>
+          </div>
+          <p class="section-intro small">
+            Three transactions on Testnet 2, from contract creation to the
+            latest key rotation. Gas figures are from the receipts.
+          </p>
+          <ol class="ledger">
+            <li>
+              <div class="ledger-top">
+                <span class="ledger-kind">Deploy</span>
+                <span class="ledger-gas">609,430 gas</span>
+              </div>
+              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0x3ba1d05d184f5be9695b59322d2cff082e0af177839a2b9dcf44841534932ac4" rel="noopener">0x3ba1d05d…4932ac4</a>
+              <p class="ledger-note">Block 157,481. Contract creation with the first two key hashes.</p>
+            </li>
+            <li>
+              <div class="ledger-top">
+                <span class="ledger-kind">Execute</span>
+                <span class="ledger-gas">1,805,311 gas</span>
+              </div>
+              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0xb3f54c054546b5e993ade31599fd4bd2fb9ec373cc7d99741827074bb05cb611" rel="noopener">0xb3f54c05…b05cb611</a>
+              <p class="ledger-note">Block 157,487. Nonce 0 to 1. Recorded for the demo video.</p>
+            </li>
+            <li>
+              <div class="ledger-top">
+                <span class="ledger-kind">Execute</span>
+                <span class="ledger-gas">1,488,946 gas</span>
+              </div>
+              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0x85bfa85eb1273b7bf8b17852d659b08f22b1dc70e725ba3b035a57cda5a6db57" rel="noopener">0x85bfa85e…a5a6db57</a>
+              <p class="ledger-note">Block 157,490. Nonce 1 to 2. Empty call to 0x…dEaD.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet section split" id="how" aria-labelledby="how-title">
+      <div class="prose">
+        <h2 id="how-title">One key, one action</h2>
+        <p>
+          WOTS splits a key into 34 chains. Each chain is a 32-byte value that
+          is hashed forward up to 255 times with
+          <span class="mono-inline">keccak256("QG-WOTS-v2" || i || value)</span>.
+          A signature reveals one point on every chain, picked by the 32 digest
+          bytes and a two-byte checksum. A verifier hashes each revealed point
+          the remaining steps to the chain end and compares the result with the
+          public key.
+        </p>
+        <p>
+          The public key is 1,088 bytes, the signature is 1,088 bytes, and the
+          secret seed never leaves the signer. The contract stores only
+          <span class="mono-inline">keccak256(publicKey)</span> for the current
+          key and for the next one.
+        </p>
+        <p>
+          An <span class="mono-inline">execute</span> call verifies the
+          signature over a digest that binds chain ID, account address, target,
+          value, calldata hash, nonce and
+          <span class="mono-inline">newNextHash</span>. Then it promotes the
+          pre-committed next key to current, stores the new commitment, and
+          increments the nonce before calling the target.
+        </p>
+      </div>
+      <figure class="figure">
+        <div class="formula" aria-label="Digest rule">
+          <p><span class="dim">step</span>(i, v) = keccak256(<span class="accent-text">"QG-WOTS-v2"</span> ‖ uint8(i) ‖ v)</p>
+          <p><span class="dim">publicKey[i]</span> = step<sup>255</sup>(privateBase[i])</p>
+          <p><span class="dim">digest</span> = keccak256(abi.encode(</p>
+          <p class="indent">chainid, address(this), target, value,</p>
+          <p class="indent">keccak256(data), nonce, newNextHash))</p>
+        </div>
+        <figcaption>Reference rule used by <span class="mono-inline">WOTSVerifier.sol</span> and by the signer on this page.</figcaption>
+      </figure>
+    </section>
+
+    <section class="sheet section" id="try" aria-labelledby="try-title">
+      <div class="section-head">
+        <h2 id="try-title">Run the signer in your browser</h2>
+        <p class="section-intro">
+          This runs the same hash chains the contract verifies. A key is
+          generated in a Web Worker, signs one digest, and is checked locally.
+          The practice key lives only in this tab. It does not control the live
+          account, and nothing is broadcast.
+        </p>
+      </div>
+
+      <div class="workbench">
+        <form class="panel controls" id="signer-form" autocomplete="off" novalidate>
+          <div class="field">
+            <label for="target">Target address</label>
+            <input id="target" name="target" type="text" spellcheck="false" value="0x000000000000000000000000000000000000dEaD" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="value">Value (wei)</label>
+              <input id="value" name="value" type="text" inputmode="numeric" spellcheck="false" value="0" />
+            </div>
+            <div class="field">
+              <label for="nonce">Nonce</label>
+              <input id="nonce" name="nonce" type="text" inputmode="numeric" spellcheck="false" value="2" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="new-next">New next-key hash (bytes32)</label>
+            <input id="new-next" name="new-next" type="text" spellcheck="false" />
+          </div>
+          <div class="field">
+            <label for="call-data">Call data (hex)</label>
+            <input id="call-data" name="call-data" type="text" spellcheck="false" value="0x" />
+          </div>
+          <div class="control-actions">
+            <button class="btn btn-primary" type="button" id="gen-key">Generate practice key</button>
+            <button class="btn" type="submit" id="sign-btn" disabled>Sign the digest</button>
+          </div>
+          <p class="status-line" id="signer-status" role="status" aria-live="polite">No practice key yet. Generate one to start.</p>
+        </form>
+
+        <div class="results panel">
+          <h3>Result</h3>
+          <dl class="data-list">
+            <div><dt>Digest</dt><dd class="mono-wrap" id="out-digest">Not computed yet</dd></div>
+            <div><dt>Public key hash</dt><dd class="mono-wrap" id="out-pubhash">Not computed yet</dd></div>
+            <div><dt>Signature size</dt><dd id="out-siglen">0 bytes</dd></div>
+            <div><dt>Local verification</dt><dd id="out-verify">Not run</dd></div>
+          </dl>
+          <div class="chain-wrap">
+            <p class="chain-caption" id="chain-caption">Chain digits appear here after signing. Digits 0 to 31 come from the digest; 32 and 33 are the checksum.</p>
+            <div class="chain-grid" id="chain-grid" role="list" aria-label="Digest digits per WOTS chain"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet section" id="verify" aria-labelledby="verify-title">
+      <div class="section-head">
+        <h2 id="verify-title">Verify a transaction from the chain</h2>
+        <p class="section-intro">
+          Paste an <span class="mono-inline">execute</span> transaction hash.
+          The browser fetches its calldata, rebuilds the digest with the
+          contract's rule, checks the signature against the public key carried
+          in the calldata, and compares the digest with
+          <span class="mono-inline">actionDigest()</span> on the contract.
+        </p>
+      </div>
+
+      <form class="verify-form" id="verify-form" autocomplete="off">
+        <div class="field grow">
+          <label for="verify-hash">Transaction hash</label>
+          <input id="verify-hash" name="verify-hash" type="text" spellcheck="false" value="0x85bfa85eb1273b7bf8b17852d659b08f22b1dc70e725ba3b035a57cda5a6db57" />
+        </div>
+        <button class="btn btn-primary" type="submit" id="verify-btn">Check this transaction</button>
+      </form>
+      <p class="status-line" id="verify-status" role="status" aria-live="polite">No transaction checked yet. Press the button to fetch it from the chain.</p>
+      <dl class="data-list verify-results" id="verify-results" hidden>
+        <div><dt>Block</dt><dd id="v-block">…</dd></div>
+        <div><dt>Sender</dt><dd class="mono-wrap" id="v-from">…</dd></div>
+        <div><dt>Target</dt><dd class="mono-wrap" id="v-target">…</dd></div>
+        <div><dt>Nonce in calldata</dt><dd id="v-nonce">…</dd></div>
+        <div><dt>Signature size</dt><dd id="v-siglen">…</dd></div>
+        <div><dt>Public key hash</dt><dd class="mono-wrap" id="v-pubhash">…</dd></div>
+        <div><dt>Rebuilt digest</dt><dd class="mono-wrap" id="v-digest">…</dd></div>
+        <div><dt>Digest matches the contract</dt><dd id="v-match">…</dd></div>
+        <div><dt>Signature check</dt><dd id="v-valid">…</dd></div>
+      </dl>
+    </section>
+
+    <section class="sheet section notes" id="limits" aria-labelledby="limits-title">
+      <div class="section-head">
+        <h2 id="limits-title">Limits and things to know</h2>
+      </div>
+      <div class="notes-grid">
+        <div>
+          <h3>One-time keys</h3>
+          <p>
+            A WOTS key signs one digest. The contract rotates keys after every
+            call. Signing twice with the same key would leak chain values, so
+            the signer checks local state against the chain before it signs.
+            There is no ECDSA recovery path inside the account.
+          </p>
+          <h3>Cost</h3>
+          <p>
+            The two recorded executes used 1,805,311 and 1,488,946 gas; the
+            deploy used 609,430. Verification dominates the cost, about 4 to 5
+            percent of a 36M gas block.
+          </p>
+        </div>
+        <div>
+          <h3>What this is not</h3>
+          <p>
+            A testnet prototype with a self-review, not a third-party audit.
+            The contract has no upgrade path. The deployer can freeze the
+            account permanently with <span class="mono-inline">lock()</span>;
+            it cannot move funds or undo the freeze.
+          </p>
+          <h3>Version 2</h3>
+          <p>
+            Deployed 18 December 2026. It fixes two critical flaws from the
+            first build: the signing seed was stored on-chain, and the next-key
+            commitment sat outside the signed digest. The report with proofs
+            and patches is
+            <a href="https://github.com/kampred99/quantumguard/blob/main/CRITICAL_FINDINGS.md" rel="noopener">CRITICAL_FINDINGS.md</a>.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="sheet footer-inner">
+      <p class="footer-mark">QuantumGuard</p>
+      <p class="footer-note">Runs on QMS Testnet 2. Testnet prototype, self-reviewed, not audited.</p>
+      <nav aria-label="Project links">
+        <a href="https://github.com/kampred99/quantumguard" rel="noopener">Repository</a>
+        <a href="https://testnet.qmsscan.io/address/0x3588AF81E32Aa1522Fe1dB0F7d28160b3B0303Fe" rel="noopener">Contract on QMSScan</a>
+        <a href="https://github.com/kampred99/quantumguard/blob/main/demo/video/quantumguard-demo.mp4" rel="noopener">Demo video</a>
+        <a href="https://github.com/kampred99/quantumguard/blob/main/CRITICAL_FINDINGS.md" rel="noopener">Security report</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

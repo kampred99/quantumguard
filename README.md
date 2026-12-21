@@ -87,6 +87,18 @@ python qg.py execute --to 0x...  # authorise a call with a WOTS signature
 Set `QG_KEY` (private key of a funded testnet account) or put it in
 `deployer.key`. Get testnet QMS from `https://faucet.testnet.qms.finance`.
 
+## Web demo
+
+`web/` is a static Vite site for QMS Testnet 2. It reads the live contract
+from the public RPC, runs the WOTS signer in a Web Worker, and verifies
+recorded `execute` transactions in the browser.
+
+```bash
+cd web && npm install && npm run build   # output dist/
+```
+
+Cloudflare Pages settings and headers are in `web/README.md`.
+
 ## Limitations
 
 - **One-time keys.** WOTS signs one digest per key. `PQAccount` rotates keys

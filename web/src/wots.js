@@ -1,0 +1,181 @@
+import { keccak_256 } from '@noble/hashes/sha3.js';
+
+export const N = 32;
+export const LEN1 = 32;
+export const LEN2 = 2;
+export const LEN = 34;
+export const MAX_DIGIT = 255;
+export const CHAIN_ID = 19480;
+export const RPC = 'https://rpc.testnet.qms.finance';
+export const EXPLORER = 'https://testnet.qmsscan.io';
+export const ACCOUNT = '0x3588AF81E32Aa1522Fe1dB0F7d28160b3B0303Fe';
+
+export const TXS = [
+  {
+    label: 'Deploy',
+    hash: '0x3ba1d05d184f5be9695b59322d2cff082e0af177839a2b9dcf44841534932ac4',
+    block: 157481,
+    gas: 609430,
+    note: 'Contract creation',
+  },
+  {
+    label: 'Execute',
+    hash: '0xb3f54c054546b5e993ade31599fd4bd2fb9ec373cc7d99741827074bb05cb611',
+    block: 157487,
+    gas: 1805311,
+    note: 'nonce 0 to 1, recorded for the demo video',
+  },
+  {
+    label: 'Execute',
+    hash: '0x85bfa85eb1273b7bf8b17852d659b08f22b1dc70e725ba3b035a57cda5a6db57',
+    block: 157490,
+    gas: 1488946,
+    note: 'nonce 1 to 2, empty call to 0x…dEaD',
+  },
+];
+
+const DOMAIN = new TextEncoder().encode('QG-WOTS-v2');
+
+export function keccak(data) {
+  return keccak_256(data);
+}
+
+export function concat(...parts) {
+  const total = parts.reduce((n, p) => n + p.length, 0);
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const p of parts) {
+    out.set(p, off);
+    off += p.length;
+  }
+  return out;
+}
+
+export function bytesToHex(bytes) {
+  let s = '';
+  for (const b of bytes) s += b.toString(16).padStart(2, '0');
+  return s;
+}
+
+export function hexToBytes(hex, expectedLength) {
+  const clean = String(hex).trim().replace(/^0x/i, '');
+  if (clean.length % 2 !== 0 || /[^0-9a-fA-F]/.test(clean)) {
+    throw new Error('hex input has an odd length or a non-hex character');
+  }
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  if (expectedLength !== undefined && out.length !== expectedLength) {
+    throw new Error(`expected ${expectedLength} bytes, got ${out.length}`);
+  }
+  return out;
+}
+
+export function step(index, prev) {
+  const buf = new Uint8Array(DOMAIN.length + 1 + 32);
+  buf.set(DOMAIN, 0);
+  buf[DOMAIN.length] = index;
+  buf.set(prev, DOMAIN.length + 1);
+  return keccak(buf);
+}
+
+export function chain(base, index, k) {
+  let v = base;
+  for (let s = 0; s < k; s++) v = step(index, v);
+  return v;
+}
+
+export function digits(digest) {
+  const d = new Array(LEN);
+  let csum = 0;
+  for (let i = 0; i < LEN1; i++) {
+    d[i] = digest[i];
+    csum += MAX_DIGIT - digest[i];
+  }
+  d[LEN1] = (csum >> 8) & 0xff;
+  d[LEN1 + 1] = csum & 0xff;
+  return d;
+}
+
+export function derivePrivate(seed) {
+  const priv = [];
+  for (let i = 0; i < LEN; i++) {
+    const buf = new Uint8Array(33);
+    buf.set(seed, 0);
+    buf[32] = i;
+    priv.push(keccak(buf));
+  }
+  return priv;
+}
+
+export function derivePublic(priv, onProgress) {
+  const pub = [];
+  for (let i = 0; i < LEN; i++) {
+    pub.push(chain(priv[i], i, MAX_DIGIT));
+    if (onProgress) onProgress(i + 1, LEN);
+  }
+  return pub;
+}
+
+export function signDigest(priv, digest, onProgress) {
+  const d = digits(digest);
+  const sig = [];
+  for (let i = 0; i < LEN; i++) {
+    sig.push(chain(priv[i], i, d[i]));
+    if (onProgress) onProgress(i + 1, LEN);
+  }
+  return sig;
+}
+
+export function bytesEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+export function verifySignature(pub, digest, sig, onProgress) {
+  const d = digits(digest);
+  for (let i = 0; i < LEN; i++) {
+    const v = chain(sig[i], i, MAX_DIGIT - d[i]);
+    if (!bytesEqual(v, pub[i])) return false;
+    if (onProgress) onProgress(i + 1, LEN);
+  }
+  return true;
+}
+
+function word32(value) {
+  let n = BigInt(value);
+  if (n < 0n || n > (1n << 256n) - 1n) throw new Error('value does not fit uint256');
+  const out = new Uint8Array(32);
+  for (let i = 31; i >= 0; i--) {
+    out[i] = Number(n & 0xffn);
+    n >>= 8n;
+  }
+  return out;
+}
+
+function addressWord(addr) {
+  const bytes = hexToBytes(addr, 20);
+  const out = new Uint8Array(32);
+  out.set(bytes, 12);
+  return out;
+}
+
+export function actionDigest({ chainId, account, target, value, data, nonce, newNextHash }) {
+  const hash = keccak(concat(
+    word32(chainId),
+    addressWord(account),
+    addressWord(target),
+    word32(value),
+    keccak(data),
+    word32(nonce),
+    hexToBytes(newNextHash, 32),
+  ));
+  return { digest: hash, dataHash: keccak(data) };
+}
+
+export function randomBytes(n) {
+  const out = new Uint8Array(n);
+  crypto.getRandomValues(out);
+  return out;
+}
