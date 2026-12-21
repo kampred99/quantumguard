@@ -263,7 +263,7 @@ def run(execute: bool):
         else:
             page.evaluate(
                 "() => { document.getElementById('tx').textContent = 'cached run';"
-                " document.getElementById('gas').textContent = '~1.7M'; }"
+                " document.getElementById('gas').textContent = '~1.8M'; }"
             )
 
         mark("f3")

@@ -69,7 +69,7 @@ Details in `CRITICAL_FINDINGS.md`.
 
 ## Demo video
 
-`demo/video/quantumguard-demo.webm` (52 s) — recorded from a real run: the
+`demo/video/quantumguard-demo.webm` (40 s) — recorded from a real run: the
 transaction was broadcast to QMS Testnet and included on-chain during
 recording. Re-record with `python demo/record.py --execute`.
 

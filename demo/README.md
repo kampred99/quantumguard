@@ -1,6 +1,6 @@
 # Demo video
 
-`video/quantumguard-demo.webm` — 52 s, 1600×900, VP8/WebM.
+`video/quantumguard-demo.webm` — 40 s, 1600×900, VP8/WebM.
 Recorded from a real run: the transaction in the video was broadcast to
 QMS Testnet and included on-chain while the browser was recording.
 
