@@ -91,7 +91,7 @@ present) and consider binding the account's `seed`/`currentKeyHash`.
    addresses (current README address has no code).
 
 
-## Resolution (v2, deployed + verified 18 Dec 2026)
+## Resolution (v2, latest deployment 22 Dec 2026)
 
 Both critical issues are fixed in the contracts and redeployed:
 
@@ -105,14 +105,14 @@ Both critical issues are fixed in the contracts and redeployed:
   and swapping `newNextHash` both revert with `BadSignature`; the honest
   signature succeeds.
 - Live on QMS Testnet 2 (chain 19480):
-  `0x3588AF81E32Aa1522Fe1dB0F7d28160b3B0303Fe` — source verified on QMSScan.
-  - deploy `3ba1d05d184f5be9695b59322d2cff082e0af177839a2b9dcf44841534932ac4`
-    (block 157481, 609,430 gas)
+  `0x8a42e69FA0ED8D5f83E9AFA09da490C717630888` (deployer `0x5c567443D6C63Db7403Ee023070312b0ff1A5561`) - source verified on QMSScan.
+  - deploy `84c22076b6c5f89abd0baa7bd56b2e8d038851ec6642c975ad728728aea6e743`
+    (block 187624, 609,418 gas)
   - demo execute
-    `b3f54c054546b5e993ade31599fd4bd2fb9ec373cc7d99741827074bb05cb611`
-    (block 157487, 1,805,311 gas, nonce 0 -> 1)
-  - execute `85bfa85eb1273b7bf8b17852d659b08f22b1dc70e725ba3b035a57cda5a6db57`
-    (block 157490, 1,488,946 gas, nonce 1 -> 2)
+    `bb1a7596dde5bcb78f688a10749786b112e480aa0462ae0e480050dc41365415`
+    (block 187633, 1,907,890 gas, nonce 0 -> 1)
+  - execute `2ea58476e71e5274688f57bf186b66b67e615318efc77efc2d3ebe9b163ab050`
+    (block 187636, 1,788,247 gas, nonce 1 -> 2)
   - `verify_account.py` reports OK after both rotations.
 
 Also fixed in `demo/record.py`: after a successful execute it promoted the fresh

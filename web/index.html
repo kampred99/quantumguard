@@ -22,7 +22,7 @@
         <a href="#try">Signer</a>
         <a href="#verify">Verify a tx</a>
         <a href="#limits">Limits</a>
-        <a href="https://github.com/geimonline/quantumguard" rel="noopener">Source</a>
+        <a href="https://github.com/kampred99/quantumguard" rel="noopener">Source</a>
       </nav>
     </div>
   </header>
@@ -49,7 +49,7 @@
         <dl class="specimen-list">
           <div>
             <dt>Address</dt>
-            <dd class="mono-wrap" id="hero-address">0x3588AF81E32Aa1522Fe1dB0F7d28160b3B0303Fe</dd>
+            <dd class="mono-wrap" id="hero-address">0x8a42e69FA0ED8D5f83E9AFA09da490C717630888</dd>
           </div>
           <div>
             <dt>State</dt>
@@ -84,7 +84,7 @@
           </div>
           <p class="status-line" id="live-status" role="status" aria-live="polite">Reading the chain…</p>
           <dl class="data-list" id="live-data" hidden>
-            <div><dt>Address</dt><dd class="mono-wrap">0x3588AF81E32Aa1522Fe1dB0F7d28160b3B0303Fe</dd></div>
+            <div><dt>Address</dt><dd class="mono-wrap">0x8a42e69FA0ED8D5f83E9AFA09da490C717630888</dd></div>
             <div><dt>Deployer</dt><dd class="mono-wrap" id="val-deployer">…</dd></div>
             <div><dt>Nonce</dt><dd id="val-nonce">…</dd></div>
             <div><dt>Locked</dt><dd id="val-locked">…</dd></div>
@@ -107,26 +107,26 @@
             <li>
               <div class="ledger-top">
                 <span class="ledger-kind">Deploy</span>
-                <span class="ledger-gas">609,430 gas</span>
+                <span class="ledger-gas">609,418 gas</span>
               </div>
-              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0x3ba1d05d184f5be9695b59322d2cff082e0af177839a2b9dcf44841534932ac4" rel="noopener">0x3ba1d05d…4932ac4</a>
-              <p class="ledger-note">Block 157,481. Contract creation with the first two key hashes.</p>
+              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0x84c22076b6c5f89abd0baa7bd56b2e8d038851ec6642c975ad728728aea6e743" rel="noopener">0x84c22076…aea6e743</a>
+              <p class="ledger-note">Block 187,624. Contract creation with the first two key hashes.</p>
             </li>
             <li>
               <div class="ledger-top">
                 <span class="ledger-kind">Execute</span>
-                <span class="ledger-gas">1,805,311 gas</span>
+                <span class="ledger-gas">1,907,890 gas</span>
               </div>
-              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0xb3f54c054546b5e993ade31599fd4bd2fb9ec373cc7d99741827074bb05cb611" rel="noopener">0xb3f54c05…b05cb611</a>
-              <p class="ledger-note">Block 157,487. Nonce 0 to 1. Recorded for the demo video.</p>
+              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0xbb1a7596dde5bcb78f688a10749786b112e480aa0462ae0e480050dc41365415" rel="noopener">0xbb1a7596…41365415</a>
+              <p class="ledger-note">Block 187,633. Nonce 0 to 1. Recorded for the demo video.</p>
             </li>
             <li>
               <div class="ledger-top">
                 <span class="ledger-kind">Execute</span>
-                <span class="ledger-gas">1,488,946 gas</span>
+                <span class="ledger-gas">1,788,247 gas</span>
               </div>
-              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0x85bfa85eb1273b7bf8b17852d659b08f22b1dc70e725ba3b035a57cda5a6db57" rel="noopener">0x85bfa85e…a5a6db57</a>
-              <p class="ledger-note">Block 157,490. Nonce 1 to 2. Empty call to 0x…dEaD.</p>
+              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0x2ea58476e71e5274688f57bf186b66b67e615318efc77efc2d3ebe9b163ab050" rel="noopener">0x2ea58476…163ab050</a>
+              <p class="ledger-note">Block 187,636. Nonce 1 to 2. Empty call to 0x…dEaD.</p>
             </li>
           </ol>
         </div>
@@ -245,7 +245,7 @@
       <form class="verify-form" id="verify-form" autocomplete="off">
         <div class="field grow">
           <label for="verify-hash">Transaction hash</label>
-          <input id="verify-hash" name="verify-hash" type="text" spellcheck="false" value="0x85bfa85eb1273b7bf8b17852d659b08f22b1dc70e725ba3b035a57cda5a6db57" />
+          <input id="verify-hash" name="verify-hash" type="text" spellcheck="false" value="0x2ea58476e71e5274688f57bf186b66b67e615318efc77efc2d3ebe9b163ab050" />
         </div>
         <button class="btn btn-primary" type="submit" id="verify-btn">Check this transaction</button>
       </form>
@@ -278,8 +278,8 @@
           </p>
           <h3>Cost</h3>
           <p>
-            The two recorded executes used 1,805,311 and 1,488,946 gas; the
-            deploy used 609,430. Verification dominates the cost, about 4 to 5
+            The two recorded executes used 1,907,890 and 1,788,247 gas; the
+            deploy used 609,418. Verification dominates the cost, about 4 to 5
             percent of a 36M gas block.
           </p>
         </div>
@@ -297,7 +297,7 @@
             first build: the signing seed was stored on-chain, and the next-key
             commitment sat outside the signed digest. The report with proofs
             and patches is
-            <a href="https://github.com/geimonline/quantumguard/blob/main/CRITICAL_FINDINGS.md" rel="noopener">CRITICAL_FINDINGS.md</a>.
+            <a href="https://github.com/kampred99/quantumguard/blob/main/CRITICAL_FINDINGS.md" rel="noopener">CRITICAL_FINDINGS.md</a>.
           </p>
         </div>
       </div>
@@ -309,10 +309,10 @@
       <p class="footer-mark">QuantumGuard</p>
       <p class="footer-note">Runs on QMS Testnet 2. Testnet prototype, self-reviewed, not audited.</p>
       <nav aria-label="Project links">
-        <a href="https://github.com/geimonline/quantumguard" rel="noopener">Repository</a>
-        <a href="https://testnet.qmsscan.io/address/0x3588AF81E32Aa1522Fe1dB0F7d28160b3B0303Fe" rel="noopener">Contract on QMSScan</a>
-        <a href="https://github.com/geimonline/quantumguard/blob/main/demo/video/quantumguard-demo.mp4" rel="noopener">Demo video</a>
-        <a href="https://github.com/geimonline/quantumguard/blob/main/CRITICAL_FINDINGS.md" rel="noopener">Security report</a>
+        <a href="https://github.com/kampred99/quantumguard" rel="noopener">Repository</a>
+        <a href="https://testnet.qmsscan.io/address/0x8a42e69FA0ED8D5f83E9AFA09da490C717630888" rel="noopener">Contract on QMSScan</a>
+        <a href="https://github.com/kampred99/quantumguard/blob/main/demo/video/quantumguard-demo.mp4" rel="noopener">Demo video</a>
+        <a href="https://github.com/kampred99/quantumguard/blob/main/CRITICAL_FINDINGS.md" rel="noopener">Security report</a>
       </nav>
     </div>
   </footer>

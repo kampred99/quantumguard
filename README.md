@@ -3,7 +3,7 @@
 A post-quantum account for the QMS testnet: transactions authorised by a
 hash-based one-time signature instead of an ECDSA private key.
 
-**Live on QMS Testnet (chain 19480):** [`0x3588AF81E32Aa1522Fe1dB0F7d28160b3B0303Fe`](https://testnet.qmsscan.io/address/0x3588AF81E32Aa1522Fe1dB0F7d28160b3B0303Fe) — source verified.
+**Live on QMS Testnet (chain 19480):** [`0x8a42e69FA0ED8D5f83E9AFA09da490C717630888`](https://testnet.qmsscan.io/address/0x8a42e69FA0ED8D5f83E9AFA09da490C717630888) — source verified.
 
 ## Why
 
@@ -24,7 +24,7 @@ broken by Shor's algorithm.
 |---|---|---|---|
 | ECDSA (today) | yes | 65 B | ~3k |
 | ML-DSA (lattice) | **no** — needs KZG | 2.4 KB | n/a |
-| WOTS w=8 (this repo) | **yes** | 1088 B | ~1.7M |
+| WOTS w=8 (this repo) | **yes** | 1088 B | ~1.8M |
 | SPHINCS+ | yes | 8–17 KB | much higher |
 
 See [`DESIGN.md`](DESIGN.md) for the parameter set, hash chain definition and
@@ -45,9 +45,9 @@ verification.json    # compiler settings used by QMSScan
 
 | Step | Tx | Gas |
 |---|---|---|
-| Deploy (verified, 157481) | `3ba1d05d184f5be9…` | 609,430 |
-| Execute (WOTS-authorised, 157490) | `85bfa85eb1273b7b…` | 1,488,946 |
-| Execute (demo video, 157487) | `b3f54c054546b5e9…` | 1,805,311 |
+| Deploy (verified, 187624) | `84c22076b6c5f89a…` | 609,418 |
+| Execute (WOTS-authorised, 187636) | `2ea58476e71e5274…` | 1,788,247 |
+| Execute (demo video, 187633) | `bb1a7596dde5bcb7…` | 1,907,890 |
 
 Account `nonce()` advances and `currentKeyHash()` changes after every execute:
 the one-time key is burned and a pre-committed next key takes over.
@@ -133,7 +133,7 @@ Cloudflare Pages settings and headers are in `web/README.md`.
 - **One-time keys.** WOTS signs one digest per key. `PQAccount` rotates keys
   after every use; reuse would allow forgery. Production systems need an XMSS
   tree or a stateless scheme (SPHINCS+).
-- **Gas.** ~1.7M per authorisation, about 5% of a QMS block. Fine for a
+- **Gas.** ~1.8M per authorisation, about 5% of a QMS block. Fine for a
   preview, too heavy for routine high-frequency use.
 - **Not a protocol feature.** QMS v0.1 has no native PQ accounts or finality
   layer. This runs entirely in user contracts.

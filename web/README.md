@@ -40,7 +40,7 @@ that allows only self-hosted assets, Google Fonts, and the QMS RPC endpoint.
 
 ## What the page reads
 
-- `eth_call` on `0x3588AF81E32Aa1522Fe1dB0F7d28160b3B0303Fe` for
+- `eth_call` on `0x8a42e69FA0ED8D5f83E9AFA09da490C717630888` for
   `currentKeyHash()`, `nextKeyHash()`, `nonce()`, `locked()`, `deployer()`
 - `eth_blockNumber`
 - `eth_getTransactionByHash` for the verification panel, plus `eth_call` to
