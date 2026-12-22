@@ -25,3 +25,12 @@ the contract. The Merkle tree adds only 2 keccak256 per proof level (height 4
 Caveat: this bench measures verification only, not full `execute` calldata
 cost or prover keygen cost. A full w=16 `PQAccount` draft and external audit
 are still required before deployment.
+
+
+## Full execute (consolidated w=16 + tree height 2)
+
+`test/PQAccountFinal.t.sol::testExecuteGasUnderBudget` measures a complete
+`execute` (deadline, nonce, leaf index, 2-level Merkle proof, w=16 verify,
+root/leaf storage updates) at **484,557 gas**, versus about 1.7-1.8M for the
+live w=8 v2 account. Signature/public key calldata cost is not included in the
+Foundry EVM measurement budget (calldata gas depends on tx encoding).
