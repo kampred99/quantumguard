@@ -10,6 +10,7 @@
     "assembly",
     "low-level-calls",
     "immutable-states",
-    "timestamp"
+    "timestamp",
+    "cyclomatic-complexity"
   ]
 }
