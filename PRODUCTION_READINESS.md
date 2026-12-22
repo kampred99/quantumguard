@@ -7,7 +7,7 @@ repository from what still blocks mainnet use.
 
 | Area | Item | Evidence |
 |---|---|---|
-| Contract tests | 41 Foundry tests (23 v2, 11 v3 deadline/admin/recovery draft, 6 multi-key tree draft), 96.67% line coverage for v2 (PQAccount 100%): rotation, replay, wrong nonce/key, tampered signature, swapped `newNextHash`, zero keys, reverting target rollback, reentrancy, lock, receive, digest binding fuzz, checksum fuzz, stateful action-sequence fuzz, 2M gas budget test | `test/PQAccount.t.sol`, `forge test`, `forge coverage` |
+| Contract tests | 44 Foundry tests (23 v2, 11 v3 deadline/admin/recovery draft, 6 multi-key tree draft), 96.67% line coverage for v2 (PQAccount 100%): rotation, replay, wrong nonce/key, tampered signature, swapped `newNextHash`, zero keys, reverting target rollback, reentrancy, lock, receive, digest binding fuzz, checksum fuzz, stateful action-sequence fuzz, 2M gas budget test | `test/PQAccount.t.sol`, `forge test`, `forge coverage` |
 | Static analysis | Slither 0.11.6 clean under documented exclusions; 7 original findings dispositioned | `slither.config.json`, `AUDIT.md` |
 | Audit package | Scope, invariants, bytecode match proof, reviewer questions | `AUDIT.md` |
 | CI | Contracts (test + Slither), Python (selftest + 30 unit tests), web build, differential WOTS vectors, Playwright e2e on every push; manual web deploy workflow | `.github/workflows/ci.yml`, `.github/workflows/deploy-web.yml` |
