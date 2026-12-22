@@ -9,6 +9,7 @@
     "uninitialized-local",
     "assembly",
     "low-level-calls",
-    "immutable-states"
+    "immutable-states",
+    "block-timestamp"
   ]
 }
