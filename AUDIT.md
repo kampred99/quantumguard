@@ -85,7 +85,7 @@ documented exclusions). Full output before exclusions had 7 findings:
 | assembly | `WOTSVerifier.verify` calldata loads | Intentional for gas; reads fixed 32-byte chunks within bounds-checks on length |
 | low-level-calls | `target.call` | Required for arbitrary account execution |
 | immutable-states | `deployer` | Intentionally stored in storage so deployed bytecode is identical across deployments (documented in contract) |
-| block-timestamp | `PQAccountV3.execute` deadline | Draft v3 only: deadline comparison is intended; miners can shift it by seconds, acceptable for a one-time signature expiry |
+| timestamp | `PQAccountV3.execute` deadline | Draft v3 only: deadline comparison is intended; miners can shift it by seconds, acceptable for a one-time signature expiry |
 
 Exclusions are listed in `slither.config.json`. Any new detector result fails
 review; the CI job runs Slither on every push.

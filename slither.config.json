@@ -10,6 +10,6 @@
     "assembly",
     "low-level-calls",
     "immutable-states",
-    "block-timestamp"
+    "timestamp"
   ]
 }
