@@ -70,9 +70,12 @@ RELAYER_API_KEY=... python relayer.py --host 127.0.0.1 --port 8787 --rate 10
 curl -s http://127.0.0.1:8787/health
 ```
 
-Every request is simulated with `eth_call` before gas is spent; validation
-failures return 400 and never broadcast. Run it behind a firewall or reverse
-proxy that terminates TLS and forwards `X-API-Key`.
+Jobs persist in SQLite (`--queue`, default `relayer_queue.sqlite`); `POST /relay`
+returns `202 {job}` and a worker thread simulates with `eth_call` before
+gas is spent. Track with `GET /job/<id>`. `--private-rpc URL` submits raw
+transactions through a private endpoint instead of the public RPC.
+`--topup-keyfile` + `--topup-min`/`--topup-amount` top up the gas wallet
+before work. Run it behind TLS and forward `X-API-Key`.
 
 ## Freezing an account
 

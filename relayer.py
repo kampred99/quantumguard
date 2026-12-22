@@ -23,8 +23,10 @@ import argparse
 import json
 import os
 import re
+import sqlite3
 import threading
 import time
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -81,11 +83,41 @@ def validate_request(payload: dict) -> dict:
 
 
 class Relayer:
-    def __init__(self, account: str, key: str, proxy: str | None = None):
+    def __init__(self, account: str, key: str, proxy: str | None = None,
+                 private_rpc: str | None = None, topup_key: str | None = None,
+                 topup_min: float = 0.5, topup_amount: float = 1.0):
         self.account = Web3.to_checksum_address(account)
         self.w3 = qg.w3conn(proxy)
         self.acct = Account.from_key(key)
+        self.private_rpc = private_rpc
+        self.topup_key = topup_key
+        self.topup_min = topup_min
+        self.topup_amount = topup_amount
         self.contract = self.w3.eth.contract(address=self.account, abi=ABI)
+
+    def maybe_topup(self) -> float:
+        if not self.topup_key:
+            return 0.0
+        bal = self.w3.eth.get_balance(self.acct.address) / 1e18
+        amount = plan_topup(bal, self.topup_min, self.topup_amount)
+        if amount <= 0:
+            return 0.0
+        src = Account.from_key(self.topup_key)
+        tx = {"from": src.address, "to": self.acct.address,
+              "value": self.w3.to_wei(amount, "ether"), "nonce": self.w3.eth.get_transaction_count(src.address),
+              "chainId": CHAIN_ID, "gas": 21000}
+        qg.send(self.w3, tx, self.topup_key)
+        return amount
+
+    def _broadcast(self, raw_hex: str) -> str:
+        if self.private_rpc:
+            payload = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_sendRawTransaction", "params": [raw_hex]}).encode()
+            req = urllib.request.Request(self.private_rpc, data=payload, headers={"content-type": "application/json"})
+            body = json.loads(urllib.request.urlopen(req, timeout=30).read())
+            if body.get("error"):
+                raise RuntimeError(body["error"].get("message", "private rpc error"))
+            return body["result"]
+        return self.w3.eth.send_raw_transaction(raw_hex).hex()
 
     def relay(self, payload: dict) -> dict:
         req = validate_request(payload)
@@ -106,8 +138,59 @@ class Relayer:
             }, block_identifier="latest")
         except Exception as exc:
             raise ValueError(f"simulation reverted: {exc}") from exc
-        res = qg.send(self.w3, tx, self.acct.key.hex())
-        return {"hash": res["hash"], "status": res["status"], "block": res["block"], "gasUsed": res["gasUsed"]}
+        tx.setdefault("nonce", self.w3.eth.get_transaction_count(self.acct.address, "pending"))
+        base = self.w3.eth.get_block("latest").get("baseFeePerGas") or 0
+        tx.setdefault("maxPriorityFeePerGas", self.w3.to_wei(2, "gwei"))
+        tx.setdefault("maxFeePerGas", base * 2 + self.w3.to_wei(2, "gwei"))
+        signed = Account.sign_transaction(tx, self.acct.key.hex())
+        txh = self._broadcast(signed.raw_transaction.hex())
+        rcpt = self.w3.eth.wait_for_transaction_receipt(txh, timeout=180)
+        return {"hash": txh, "status": rcpt.status, "block": rcpt.blockNumber, "gasUsed": rcpt.gasUsed}
+
+
+class JobQueue:
+    """Durable job queue backed by SQLite."""
+    def __init__(self, path: str):
+        self.path = path
+        self._init()
+
+    def _connect(self):
+        conn = sqlite3.connect(self.path, timeout=10)
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    def _init(self):
+        with self._connect() as c:
+            c.execute("""CREATE TABLE IF NOT EXISTS jobs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                payload TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued',
+                hash TEXT, error TEXT, created_at REAL, updated_at REAL)""")
+
+    def enqueue(self, payload: dict) -> int:
+        now = time.time()
+        with self._connect() as c:
+            cur = c.execute("INSERT INTO jobs(payload,status,created_at,updated_at) VALUES(?,?,?,?)",
+                            (json.dumps(payload), 'queued', now, now))
+            return int(cur.lastrowid)
+
+    def next_queued(self):
+        with self._connect() as c:
+            row = c.execute("SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
+            return dict(row) if row else None
+
+    def update(self, job_id: int, status: str, tx_hash: str | None = None, error: str | None = None):
+        with self._connect() as c:
+            c.execute("UPDATE jobs SET status=?, hash=?, error=?, updated_at=? WHERE id=?",
+                      (status, tx_hash, error, time.time(), job_id))
+
+    def get(self, job_id: int):
+        with self._connect() as c:
+            row = c.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+            return dict(row) if row else None
+
+
+def plan_topup(balance: float, minimum: float, amount: float) -> float:
+    return amount if balance < minimum and amount > 0 else 0.0
 
 
 class RateLimiter:
@@ -128,7 +211,7 @@ class RateLimiter:
             return True
 
 
-def make_handler(relayer: Relayer, api_key: str | None, limiter: RateLimiter):
+def make_handler(relayer: Relayer, api_key: str | None, limiter: RateLimiter, queue: JobQueue | None = None):
     class Handler(BaseHTTPRequestHandler):
         def _json(self, status: int, body: dict) -> None:
             data = json.dumps(body).encode()
@@ -143,7 +226,17 @@ def make_handler(relayer: Relayer, api_key: str | None, limiter: RateLimiter):
 
         def do_GET(self):
             if self.path == "/health":
-                self._json(200, {"ok": True, "account": relayer.account, "chainId": CHAIN_ID})
+                self._json(200, {"ok": True, "account": relayer.account, "chainId": CHAIN_ID,
+                                 "queue": bool(queue)})
+            elif self.path.startswith("/job/") and queue is not None:
+                try:
+                    job = queue.get(int(self.path.rsplit("/", 1)[1]))
+                except Exception:
+                    job = None
+                if job:
+                    self._json(200, job)
+                else:
+                    self._json(404, {"error": "no such job"})
             else:
                 self._json(404, {"error": "not found"})
 
@@ -162,6 +255,11 @@ def make_handler(relayer: Relayer, api_key: str | None, limiter: RateLimiter):
                 return
             try:
                 payload = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)))
+                validate_request(payload)
+                if queue is not None:
+                    job_id = queue.enqueue(payload)
+                    self._json(202, {"job": job_id, "status": "queued"})
+                    return
                 result = relayer.relay(payload)
             except ValueError as exc:
                 self._json(400, {"error": str(exc)})
@@ -183,15 +281,42 @@ def main() -> int:
     ap.add_argument("--proxy", default=None)
     ap.add_argument("--api-key", default=os.environ.get("RELAYER_API_KEY", ""))
     ap.add_argument("--rate", type=int, default=10)
+    ap.add_argument("--private-rpc", default=os.environ.get("RELAYER_PRIVATE_RPC", ""))
+    ap.add_argument("--queue", default=os.environ.get("RELAYER_QUEUE", "relayer_queue.sqlite"))
+    ap.add_argument("--topup-keyfile", default=os.environ.get("RELAYER_TOPUP_KEYFILE", ""))
+    ap.add_argument("--topup-min", type=float, default=0.5)
+    ap.add_argument("--topup-amount", type=float, default=1.0)
     args = ap.parse_args()
     account = args.account
     if not account:
         import keystore
         state, _ = keystore.load_state(Path(__file__).parent / "account_state.json")
         account = state["account"]
-    relayer = Relayer(account, qg._load_key(args.keyfile), args.proxy)
-    server = ThreadingHTTPServer((args.host, args.port), make_handler(relayer, args.api_key or None, RateLimiter(args.rate)))
-    print(f"relayer for {relayer.account} on http://{args.host}:{args.port} (gas wallet {relayer.acct.address})")
+    topup_key = None
+    if args.topup_keyfile:
+        topup_key = qg._load_key(args.topup_keyfile)
+    relayer = Relayer(account, qg._load_key(args.keyfile), args.proxy,
+                      private_rpc=args.private_rpc or None, topup_key=topup_key,
+                      topup_min=args.topup_min, topup_amount=args.topup_amount)
+    queue = JobQueue(args.queue)
+
+    def worker():
+        while True:
+            job = queue.next_queued()
+            if not job:
+                time.sleep(1)
+                continue
+            try:
+                relayer.maybe_topup()
+                res = relayer.relay(json.loads(job["payload"]))
+                queue.update(job["id"], "sent", tx_hash=res["hash"])
+            except Exception as exc:
+                queue.update(job["id"], "failed", error=str(exc)[:300])
+            time.sleep(0.2)
+
+    threading.Thread(target=worker, daemon=True).start()
+    server = ThreadingHTTPServer((args.host, args.port), make_handler(relayer, args.api_key or None, RateLimiter(args.rate), queue))
+    print(f"relayer for {relayer.account} on http://{args.host}:{args.port} (gas wallet {relayer.acct.address}, queue {args.queue})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -61,3 +61,23 @@ class RelayerValidationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RelayerQueueAndTopupTests(unittest.TestCase):
+    def test_queue_persists_jobs(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            q = relayer.JobQueue(str(Path(td) / "q.sqlite"))
+            jid = q.enqueue({"nonce": 1})
+            q2 = relayer.JobQueue(str(Path(td) / "q.sqlite"))
+            job = q2.next_queued()
+            self.assertEqual(job["id"], jid)
+            self.assertEqual(job["status"], "queued")
+            q2.update(jid, "sent", tx_hash="0xabc")
+            self.assertEqual(q2.get(jid)["status"], "sent")
+            self.assertIsNone(q2.next_queued())
+
+    def test_topup_plan(self):
+        self.assertEqual(relayer.plan_topup(0.2, 0.5, 1.0), 1.0)
+        self.assertEqual(relayer.plan_topup(0.8, 0.5, 1.0), 0.0)
+        self.assertEqual(relayer.plan_topup(0.1, 0.5, 0.0), 0.0)
