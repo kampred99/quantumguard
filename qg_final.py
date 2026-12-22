@@ -29,7 +29,7 @@ import keystore
 import qg
 
 ROOT = Path(__file__).parent
-STATE = ROOT / "final_state.json"
+STATE = Path(os.environ.get("QG_FINAL_STATE", str(ROOT / "final_state.json")))
 CHAIN_ID = qg.CHAIN_ID
 N = 32
 W16_LEN = 67
@@ -153,7 +153,7 @@ def cmd_deploy(args) -> None:
         root = batch_roots(cur)
         next_root = batch_roots(nxt)
         bc, abi = compile_final()
-        factory = Web3().eth.contract(abi=abi, bytecode=bc)
+        factory = w3.eth.contract(abi=abi, bytecode=bc)
         admin = Web3.to_checksum_address(args.admin or acct.address)
         g1 = Web3.to_checksum_address(args.guardian1)
         g2 = Web3.to_checksum_address(args.guardian2)
@@ -256,7 +256,7 @@ def _cmd_execute(args) -> None:
     digest = bytes(digest)
     pub = bytes.fromhex(cur_keys[idx]["public"])
     sig = qg.w16_sign(cur_keys[idx], digest)
-    roots = [leaf(k["public_hash"]) for k in cur_keys]
+    roots = [leaf(k["public"]) for k in cur_keys]
     proof = merkle_proof(roots, idx)
     tx = c.functions.execute(
         target, args.value, data, n, deadline, idx, sig, pub, proof, new_next_root
