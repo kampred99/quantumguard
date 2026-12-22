@@ -195,7 +195,28 @@ def run(execute: bool):
             tx["maxPriorityFeePerGas"] = w3.to_wei(2, "gwei")
             base = w3.eth.get_block("latest").get("baseFeePerGas") or 0
             tx["maxFeePerGas"] = base * 2 + w3.to_wei(2, "gwei")
+            # Simulate before signing/broadcast so a revert never publishes a
+            # one-time signature.
+            try:
+                w3.eth.call(
+                    {"from": tx["from"], "to": tx["to"], "data": tx["data"], "value": 0, "gas": tx["gas"]},
+                    block_identifier="latest",
+                )
+            except Exception as exc:
+                raise SystemExit(f"preflight simulation reverted; nothing was broadcast: {exc}")
+
             signed = _Acct.sign_transaction(tx, key)
+            tx_hash_hex = w3.keccak(signed.raw_transaction).hex()
+            # Persist pending key material BEFORE broadcast: a mempool copy or
+            # a timeout must still leave the committed new_next recoverable.
+            state["pending_tx"] = {
+                "hash": tx_hash_hex,
+                "nonce_used": n,
+                "digest": digest.hex(),
+                "next": state["next"],
+                "new_next": nxt,
+            }
+            save_state(state)
             txh = w3.eth.send_raw_transaction(signed.raw_transaction)
             page.evaluate(
                 "([h]) => { document.getElementById('tx').textContent = h; }",
@@ -242,17 +263,9 @@ def run(execute: bool):
                     " 'Status 1 — verified on-chain, key rotated.'"
                 )
             elif rcpt is None:
-                # Broadcast but no receipt yet: the one-time key is in the wild.
-                # Record pending_tx so the next run reconciles instead of reusing it.
-                state["pending_tx"] = {
-                    "hash": txh.hex(),
-                    "nonce_used": n,
-                    "digest": digest.hex(),
-                    "next": state["next"],
-                    "new_next": nxt,
-                }
-                save_state(state)
-                print(f"WARNING: tx {txh.hex()} still pending after timeout; saved pending_tx")
+                # pending_tx was already written before broadcast; keep it so the
+                # next run reconciles instead of reusing the one-time key.
+                print(f"WARNING: tx {txh.hex()} still pending after timeout; pending_tx was saved before broadcast")
                 page.evaluate(
                     "() => document.getElementById('exec-note').textContent = 'pending — state saved'"
                 )

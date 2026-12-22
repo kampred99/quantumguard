@@ -125,6 +125,7 @@ try each endpoint in order.
 - `RUNBOOK.md`: operator procedures and incident response
 - `LEGAL_TEMPLATES.md`: terms and privacy starting points (not legal advice)
 - `CRITICAL_FINDINGS.md`: the two v1 flaws with proofs and fixes
+- `CRYPTO_TRAINING_REVIEW.md`: storage viewer run and signature checklist review
 
 ## Web demo
 

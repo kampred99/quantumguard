@@ -280,7 +280,7 @@ def _load_key(keyfile: str) -> str:
     return p.read_text().strip()
 
 
-def send(w3: Web3, tx: dict, key: str) -> dict:
+def send(w3: Web3, tx: dict, key: str, on_signed=None) -> dict:
     tx.setdefault("chainId", CHAIN_ID)
     tx.setdefault("nonce", w3.eth.get_transaction_count(tx["from"], "pending"))
     blk = w3.eth.get_block("latest")
@@ -294,6 +294,11 @@ def send(w3: Web3, tx: dict, key: str) -> dict:
     if "gas" not in tx:
         tx["gas"] = w3.eth.estimate_gas(tx)
     signed = Account.sign_transaction(tx, key)
+    # The hash is known before broadcast; callers persist pending key material
+    # here so a mempool copy or a timeout cannot strand the next key.
+    tx_hash = w3.keccak(signed.raw_transaction).hex()
+    if on_signed:
+        on_signed(tx_hash)
     h = w3.eth.send_raw_transaction(signed.raw_transaction)
     try:
         rcpt = w3.eth.wait_for_transaction_receipt(h, timeout=180)
@@ -453,25 +458,42 @@ def cmd_execute(args):
         bytes.fromhex(new_next["public_hash"]),
     ).build_transaction({
         "from": acct.address, "nonce": w3.eth.get_transaction_count(acct.address),
-        "chainId": CHAIN_ID, "value": 0,
+        "chainId": CHAIN_ID, "value": 0, "gas": args.gas or 2_500_000,
     })
-    tx["gas"] = args.gas or 2_500_000
-    res = send(w3, tx, key)
-    if res.get("pending"):
-        # WOTS signing key was already broadcast; persist pending_tx (including new_next)
-        # so the key is never reused and can be reconciled once the tx confirms.
+
+    # Simulate before anything leaves the machine. A revert here costs nothing
+    # and keeps the one-time signature private (a reverted on-chain tx would
+    # publish the signature and public key in calldata).
+    try:
+        w3.eth.call(
+            {"from": tx["from"], "to": tx["to"], "data": tx["data"], "value": 0, "gas": tx["gas"]},
+            block_identifier="latest",
+        )
+    except Exception as exc:
+        raise SystemExit(f"preflight simulation reverted; nothing was broadcast: {exc}")
+
+    def remember_pending(tx_hash: str) -> None:
         state["pending_tx"] = {
-            "hash": res["hash"],
+            "hash": tx_hash,
             "nonce_used": n,
             "digest": digest.hex(),
             "next": nxt,
             "new_next": new_next,
         }
         keystore.save_state(state_path, state, encrypted=encrypted)
+
+    try:
+        res = send(w3, tx, key, on_signed=remember_pending)
+    except Exception as exc:
+        raise SystemExit(
+            f"broadcast failed ({exc}); pending_tx was saved before sending. "
+            "Check the recorded hash on the explorer before signing again."
+        )
+    if res.get("pending"):
         print(json.dumps({k: v for k, v in {"digest": digest.hex(), "nonce_used": n, **res}.items() if k != "_rcpt"}, indent=2))
         raise SystemExit(
             f"WARNING: execute tx {res['hash']} broadcast but receipt timed out; "
-            "saved pending_tx to account_state.json to prevent WOTS key reuse"
+            "pending_tx is saved in account_state.json to prevent WOTS key reuse"
         )
     if res["status"] == 1:
         # persist before anything else: the signing key is now burned on-chain
@@ -481,7 +503,11 @@ def cmd_execute(args):
         keystore.save_state(state_path, state, encrypted=encrypted)
     print(json.dumps({k: v for k, v in {"digest": digest.hex(), "nonce_used": n, **res}.items() if k != "_rcpt"}, indent=2))
     if res["status"] != 1:
-        raise SystemExit("execute reverted; account_state.json left untouched")
+        raise SystemExit(
+            "execute reverted after broadcast; the signature and public key are now public, "
+            "so the current WOTS key is treated as burned. pending_tx stays in state and "
+            "blocks signing until the revert is reviewed (see RUNBOOK)."
+        )
     print("keys rotated -> account_state.json")
 
 

@@ -73,8 +73,13 @@ python verify_account.py    # local current AND next must match chain
 python qg.py execute --to 0x... --data 0x...
 ```
 
-If the receipt times out, `qg.py` saves `pending_tx` and refuses to sign again
-until the chain shows the expected rotation. Resolve with:
+`qg.py` simulates the call with `eth_call` before signing and saves
+`pending_tx` before broadcasting. A timeout or an external copy of the tx
+leaves `pending_tx` in place and blocks further signing until the chain shows
+the expected rotation. A broadcast that reverts also keeps `pending_tx`
+because the signature is public and the key is treated as burned.
+
+Resolve a pending tx with:
 
 1. Check the saved tx hash on the explorer.
 2. If confirmed, run `python qg.py execute ...` again; reconciliation updates

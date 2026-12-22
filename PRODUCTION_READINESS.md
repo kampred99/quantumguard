@@ -12,12 +12,12 @@ repository from what still blocks mainnet use.
 | Audit package | Scope, invariants, bytecode match proof, reviewer questions | `AUDIT.md` |
 | CI | Contracts (test + Slither), Python (selftest + 18 unit tests), and web build on every push; manual web deploy workflow | `.github/workflows/ci.yml`, `.github/workflows/deploy-web.yml` |
 | Key storage | Encrypted state envelope (scrypt N=32768 + AES-256-GCM), atomic 0600 writes, encrypted backup/export, restore | `keystore.py`, `qg.py encrypt-state/backup/restore`, `tests_py/test_keystore.py` |
-| Signer safety | Pre-signing chain checks (`currentKeyHash`, `nextKeyHash`, `locked`), nonce-based rebuild, pending tx persistence and reconciliation, duplicate-sign refusal | `qg.py`, `demo/record.py`, `verify_account.py` |
+| Signer safety | Pre-signing chain checks (`currentKeyHash`, `nextKeyHash`, `locked`), `eth_call` simulation before broadcast, pending tx persisted before broadcast and reconciled after, reverted-broadcast lockout, duplicate-sign refusal | `qg.py`, `demo/record.py`, `verify_account.py`, `CRYPTO_TRAINING_REVIEW.md` |
 | Attack regression | Critical flaws from v1 have code-level regression tests | `test/PQAccount.t.sol` (`testSwappedNextHashReverts`, `testBadSignatureReverts`) |
 | Monitoring | Health check with JSON output, exit codes, webhook alerts, gas floor, state/chain comparison, RPC failover list | `monitor.py`, `qg.py` |
 | Indexing | Normalized tx history ledger from explorer API | `indexer.py` |
 | Web | Static Cloudflare Pages build, CSP headers, live chain read, browser signer, live tx verifier | `web/`, `web/DESIGN.md`, `web/README.md` |
-| Docs | Threat model, disclosure policy, runbook, legal templates, critical findings report | `THREAT_MODEL.md`, `SECURITY.md`, `RUNBOOK.md`, `LEGAL_TEMPLATES.md`, `CRITICAL_FINDINGS.md` |
+| Docs | Threat model, disclosure policy, runbook, legal templates, critical findings report, external checklist review | `THREAT_MODEL.md`, `SECURITY.md`, `RUNBOOK.md`, `LEGAL_TEMPLATES.md`, `CRITICAL_FINDINGS.md`, `CRYPTO_TRAINING_REVIEW.md` |
 
 ## Still required before mainnet
 
