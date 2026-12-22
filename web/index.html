@@ -61,7 +61,7 @@
             <dd id="hero-nonce">…</dd>
           </div>
           <div>
-            <dt>Current key hash</dt>
+            <dt>Current root</dt>
             <dd class="mono-wrap" id="hero-key">…</dd>
           </div>
         </dl>
@@ -86,11 +86,12 @@
           <p class="status-line" id="live-status" role="status" aria-live="polite">Reading the chain…</p>
           <dl class="data-list" id="live-data" hidden>
             <div><dt>Address</dt><dd class="mono-wrap">0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f</dd></div>
-            <div><dt>Deployer</dt><dd class="mono-wrap" id="val-deployer">…</dd></div>
+            <div><dt>Admin</dt><dd class="mono-wrap" id="val-admin">…</dd></div>
             <div><dt>Nonce</dt><dd id="val-nonce">…</dd></div>
             <div><dt>Locked</dt><dd id="val-locked">…</dd></div>
-            <div><dt>Current key hash</dt><dd class="mono-wrap" id="val-current">…</dd></div>
-            <div><dt>Next key hash</dt><dd class="mono-wrap" id="val-next">…</dd></div>
+            <div><dt>Leaf index</dt><dd id="val-leaf">…</dd>
+            <div><dt>Current root</dt><dd class="mono-wrap" id="val-current">…</dd></div></div>
+            <div><dt>Next root</dt><dd class="mono-wrap" id="val-next">…</dd></div>
             <div><dt>Chain ID</dt><dd id="val-chain">…</dd></div>
             <div><dt>Block at read</dt><dd id="val-block">…</dd></div>
           </dl>
@@ -254,7 +255,7 @@
       <form class="verify-form" id="verify-form" autocomplete="off">
         <div class="field grow">
           <label for="verify-hash">Transaction hash</label>
-          <input id="verify-hash" name="verify-hash" type="text" spellcheck="false" value="0xc156d8e4fae7c9861812b7976371905841045d2a84da49389fa09912ee484e8a" />
+          <input id="verify-hash" name="verify-hash" type="text" spellcheck="false" value="0xb8ede0cd600907030a404aa3f70970ba0f8fc4d28d2de299eb5225fa1c182589" />
         </div>
         <button class="btn btn-primary" type="submit" id="verify-btn">Check this transaction</button>
       </form>

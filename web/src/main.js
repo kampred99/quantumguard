@@ -1,4 +1,5 @@
 import { initWalletUI } from './wallet.js';
+import { decodeExecuteFinal, verifyFinalExecute } from './final.js';
 import {
   ACCOUNT,
   CHAIN_ID,
@@ -20,13 +21,12 @@ function selector(signature) {
 }
 
 const SEL = {
-  currentKeyHash: selector('currentKeyHash()'),
-  nextKeyHash: selector('nextKeyHash()'),
+  currentRoot: selector('currentRoot()'),
+  nextRoot: selector('nextRoot()'),
+  leafIndex: selector('leafIndex()'),
   nonce: selector('nonce()'),
   locked: selector('locked()'),
-  deployer: selector('deployer()'),
-  actionDigest: selector('actionDigest(address,uint256,bytes,uint256,bytes32)'),
-  execute: selector('execute(address,uint256,bytes,uint256,bytes,bytes,bytes32)'),
+  admin: selector('admin()'),
 };
 
 function shortHex(hex, head = 10, tail = 6) {
@@ -110,39 +110,38 @@ async function loadLive() {
   heroDot.className = 'state-dot';
 
   try {
-    const [blockHex, curHex, nextHex, nonceHex, lockedHex, deployerHex] = await Promise.all([
+    const [blockHex, curHex, nextHex, leafHex, nonceHex, lockedHex, adminHex] = await Promise.all([
       rpc('eth_blockNumber'),
-      ethCall(ACCOUNT, SEL.currentKeyHash),
-      ethCall(ACCOUNT, SEL.nextKeyHash),
+      ethCall(ACCOUNT, SEL.currentRoot),
+      ethCall(ACCOUNT, SEL.nextRoot),
+      ethCall(ACCOUNT, SEL.leafIndex),
       ethCall(ACCOUNT, SEL.nonce),
       ethCall(ACCOUNT, SEL.locked),
-      ethCall(ACCOUNT, SEL.deployer),
+      ethCall(ACCOUNT, SEL.admin),
     ]);
-
     const block = Number(BigInt(blockHex));
     const nonce = uintFromCall(nonceHex);
+    const leaf = uintFromCall(leafHex);
     const locked = uintFromCall(lockedHex) !== '0';
-    const deployer = '0x' + deployerHex.slice(26, 66).toLowerCase();
+    const admin = '0x' + adminHex.slice(26, 66).toLowerCase();
     const current = bytes32FromCall(curHex);
     const next = bytes32FromCall(nextHex);
-
-    $('#val-deployer').textContent = deployer;
+    $('#val-admin').textContent = admin;
     $('#val-nonce').textContent = nonce;
-    $('#val-locked').textContent = locked ? 'Yes, the deployer froze the account' : 'No';
+    $('#val-leaf').textContent = leaf;
+    $('#val-locked').textContent = locked ? 'Yes, the admin froze the account' : 'No';
     $('#val-current').textContent = current;
     $('#val-next').textContent = next;
     $('#val-chain').textContent = `${CHAIN_ID} (0x${CHAIN_ID.toString(16)})`;
     $('#val-block').textContent = formatInt(block);
     data.hidden = false;
-
-    $('#hero-nonce').textContent = nonce;
+    $('#hero-nonce').textContent = `${nonce} / leaf ${leaf}`;
     $('#hero-key').textContent = shortHex(current, 14, 8);
     $('#hero-key').title = current;
     heroState.textContent = locked ? 'Live, account frozen' : 'Live on QMS Testnet 2';
     heroDot.className = 'state-dot is-live';
     status.classList.remove('is-error');
     status.textContent = `Read from the chain at block ${formatInt(block)}.`;
-
     if (!nonceTouched) $('#nonce').value = nonce;
   } catch (err) {
     status.classList.add('is-error');
@@ -396,39 +395,24 @@ async function verifyTransaction(event) {
   try {
     const tx = await rpc('eth_getTransactionByHash', [hash]);
     if (!tx) throw new Error('no transaction with that hash exists on chain 19480');
-    if (!tx.to) throw new Error('this is a contract creation transaction, not an execute(...) call');
-    const decoded = decodeExecute(tx.input);
-    status.textContent = 'Rebuilding the digest and checking the 34 chains locally…';
-    await new Promise((resolve) => setTimeout(resolve, 20));
-
-    const { digest } = actionDigest({
-      chainId: CHAIN_ID,
-      account: tx.to,
-      target: decoded.target,
-      value: decoded.value,
-      data: decoded.data,
-      nonce: decoded.nonce,
-      newNextHash: decoded.newNextHash,
-    });
-    const digestHex = '0x' + bytesToHex(digest);
-    const valid = verifySignature(chunk34(decoded.publicKey), digest, chunk34(decoded.signature));
-
-    const onchain = await ethCall(tx.to, encodeActionDigestCall(decoded));
-    const matches = onchain.toLowerCase() === digestHex;
-
+    if (!tx.to) throw new Error('this is a contract creation transaction');
+    const decoded = decodeExecuteFinal(tx.input);
+    const rootHex = await ethCall(tx.to, SEL.currentRoot);
+    const root = '0x' + rootHex.slice(2, 66);
+    const verified = verifyFinalExecute(decoded, root, CHAIN_ID, tx.to);
     $('#v-block').textContent = formatInt(BigInt(tx.blockNumber));
     $('#v-from').textContent = tx.from;
     $('#v-target').textContent = decoded.target;
     $('#v-nonce').textContent = decoded.nonce.toString();
     $('#v-siglen').textContent = `${decoded.signature.length} bytes`;
     $('#v-pubhash').textContent = '0x' + bytesToHex(keccak(decoded.publicKey));
-    $('#v-digest').textContent = digestHex;
+    $('#v-digest').textContent = verified.digest;
     const matchEl = $('#v-match');
-    matchEl.textContent = matches ? 'Yes, actionDigest() returns the same bytes32' : 'No, the digests differ';
-    matchEl.className = matches ? 'is-good' : 'is-bad';
+    matchEl.textContent = verified.proofOk ? 'Yes, Merkle proof matches currentRoot()' : 'No, proof does not match the current root';
+    matchEl.className = verified.proofOk ? 'is-good' : 'is-bad';
     const validEl = $('#v-valid');
-    validEl.textContent = valid ? 'Valid, all 34 chains reach the public key endpoints' : 'Invalid, at least one chain does not match';
-    validEl.className = valid ? 'is-good' : 'is-bad';
+    validEl.textContent = verified.sigOk ? 'Valid, w=16 signature walks all 67 chains' : 'Invalid signature';
+    validEl.className = verified.sigOk ? 'is-good' : 'is-bad';
     results.hidden = false;
     status.textContent = `Checked ${shortHex(hash, 12, 8)} at block ${formatInt(BigInt(tx.blockNumber))}.`;
   } catch (err) {
