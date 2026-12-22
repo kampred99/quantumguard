@@ -19,3 +19,4 @@ out/
 cache/
 broadcast/
 *.log
+*.lock

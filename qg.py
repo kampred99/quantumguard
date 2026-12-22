@@ -21,6 +21,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import os
 import secrets
@@ -354,6 +355,15 @@ def cmd_keys(_args):
     print("written -> wots_key.json")
 
 
+def locked_state(fn):
+    @functools.wraps(fn)
+    def wrapper(args):
+        with keystore.state_lock(ROOT / "account_state.json"):
+            return fn(args)
+    return wrapper
+
+
+@locked_state
 def cmd_deploy(args):
     key = _load_key(args.keyfile)
     w3 = w3conn(args.proxy)
@@ -396,6 +406,7 @@ def cmd_deploy(args):
         print("note: state holds WOTS secrets; run 'python qg.py encrypt-state' to encrypt it")
 
 
+@locked_state
 def cmd_execute(args):
     key = _load_key(args.keyfile)
     state_path = ROOT / "account_state.json"
@@ -511,15 +522,18 @@ def cmd_execute(args):
     print("keys rotated -> account_state.json")
 
 
+@locked_state
 def cmd_encrypt_state(_args):
     keystore.encrypt_file(ROOT / "account_state.json")
     print("state encrypted with scrypt + AES-256-GCM")
 
 
+@locked_state
 def cmd_backup(args):
     keystore.export_backup(ROOT / "account_state.json", Path(args.out))
 
 
+@locked_state
 def cmd_restore(args):
     keystore.import_backup(Path(args.input), ROOT / "account_state.json", force=args.force)
 

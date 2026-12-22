@@ -13,13 +13,15 @@ earlier versions still load unchanged; pass `--encrypt` to convert one.
 """
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import hashlib
-import hmac
 import json
 import os
 import secrets
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from cryptography.exceptions import InvalidTag
@@ -65,10 +67,16 @@ def get_passphrase(prompt: str = "State passphrase: ", confirm: bool = False) ->
     env = os.environ.get("QG_PASSPHRASE")
     if env:
         return env
+    pfile = os.environ.get("QG_PASSPHRASE_FILE")
+    if pfile:
+        pw = Path(pfile).read_text(encoding="utf-8").strip()
+        if not pw:
+            raise SystemExit(f"passphrase file {pfile} is empty")
+        return pw
     if _session_passphrase is not None:
         return _session_passphrase
     if not sys.stdin.isatty():
-        raise SystemExit("state is encrypted: set QG_PASSPHRASE or run in a terminal")
+        raise SystemExit("state is encrypted: set QG_PASSPHRASE, QG_PASSPHRASE_FILE or run in a terminal")
     import getpass
 
     pw = getpass.getpass(prompt)
@@ -192,6 +200,34 @@ def import_backup(src: str | Path, dest: str | Path, password: str | None = None
     if not state.get("current") or not state.get("next"):
         raise SystemExit("backup does not look like a QuantumGuard state file")
     # Backups are re-saved with the local passphrase when one is configured.
-    encrypt = bool(password or os.environ.get("QG_PASSPHRASE"))
+    encrypt = bool(password or os.environ.get("QG_PASSPHRASE") or os.environ.get("QG_PASSPHRASE_FILE"))
     save_state(dest, state, encrypted=encrypt, password=password)
     print(f"state restored to {dest}")
+
+
+@contextlib.contextmanager
+def state_lock(state_path: str | Path, timeout: float = 15.0):
+    """Exclusive advisory lock around state-mutating signer operations."""
+    lock_path = Path(str(state_path) + ".lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    fh = open(lock_path, "a+", encoding="utf-8")
+    try:
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(f"state lock busy: {lock_path}")
+                time.sleep(0.1)
+        fh.seek(0)
+        fh.truncate()
+        fh.write(str(os.getpid()))
+        fh.flush()
+        try:
+            yield
+        finally:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+    finally:
+        fh.close()

@@ -100,5 +100,35 @@ class KeystoreTests(unittest.TestCase):
                 keystore.import_backup(bak, Path(tmp) / "x.json", "nope")
 
 
+
+class LockAndPassphraseFileTests(unittest.TestCase):
+    def test_state_lock_excludes_second_holder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp) / "account_state.json"
+            with keystore.state_lock(state, timeout=1):
+                with self.assertRaises(TimeoutError):
+                    with keystore.state_lock(state, timeout=0.2):
+                        pass
+            with keystore.state_lock(state, timeout=1):
+                pass
+
+    def test_passphrase_file(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "pass.txt"
+            p.write_text("file-secret\n")
+            old_env = os.environ.pop("QG_PASSPHRASE", None)
+            old_file = os.environ.get("QG_PASSPHRASE_FILE")
+            try:
+                os.environ["QG_PASSPHRASE_FILE"] = str(p)
+                self.assertEqual(keystore.get_passphrase(), "file-secret")
+            finally:
+                os.environ.pop("QG_PASSPHRASE_FILE", None)
+                if old_env is not None:
+                    os.environ["QG_PASSPHRASE"] = old_env
+                if old_file is not None:
+                    os.environ["QG_PASSPHRASE_FILE"] = old_file
+
+
 if __name__ == "__main__":
     unittest.main()

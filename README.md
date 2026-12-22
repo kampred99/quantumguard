@@ -86,9 +86,10 @@ python qg.py execute --to 0x...  # authorise a call with a WOTS signature
 ```
 
 Contracts are covered by a Foundry suite (`forge test`, 21 tests, 96.67% line
-coverage) and the Python tooling by 18 unit tests
+coverage) and the Python tooling by 27 unit tests
 (`python -m unittest discover -s tests_py`). CI runs both, Slither static
-analysis, and the web build on every push.
+analysis, the web build, differential WOTS vectors, and Playwright e2e checks on
+every push.
 
 Set `QG_KEY` (private key of a funded testnet account) or put it in
 `deployer.key`. Get testnet QMS from `https://faucet.testnet.qms.finance`.
@@ -99,11 +100,30 @@ State holds WOTS secrets. Encrypt it with scrypt + AES-256-GCM and keep an
 encrypted backup:
 
 ```bash
-python qg.py encrypt-state                 # prompts for a passphrase
+export QG_PASSPHRASE_FILE=~/.secrets/quantumguard_state_passphrase   # or QG_PASSPHRASE
+python qg.py encrypt-state                 # prompts for a passphrase if no file/env
 python qg.py backup --out qg-backup.json   # encrypted copy
 python qg.py restore --in qg-backup.json --force
-QG_PASSPHRASE='...' python qg.py execute --to 0x...
+python qg.py execute --to 0x...
 ```
+
+State-mutating commands hold an exclusive file lock on `account_state.json`
+so two signers cannot use the same one-time key. The operator state is
+encrypted at rest; the passphrase file lives outside the repo at mode 0600.
+
+Automation:
+
+```bash
+python scripts/deploy_verify.py            # deploy + QMSScan source verification
+python scripts/deploy_verify.py --verify-only
+python scripts/lock.py                     # freeze with deployer key (irreversible)
+python relayer.py --port 8787              # HTTP relay API, simulation before send
+```
+
+`relayer.py` exposes `POST /relay` for pre-signed `execute` requests. It pays
+gas from the relayer key, simulates with `eth_call`, validates payload lengths,
+targets only the configured account, applies a rate limit and optional API key.
+It never sees the owner's WOTS secret.
 
 `python monitor.py` checks RPC, contract code, both key hashes, lock state,
 pending transactions, and gas wallet balance. It exits 0 when healthy, 1 on
@@ -126,6 +146,7 @@ try each endpoint in order.
 - `LEGAL_TEMPLATES.md`: terms and privacy starting points (not legal advice)
 - `CRITICAL_FINDINGS.md`: the two v1 flaws with proofs and fixes
 - `CRYPTO_TRAINING_REVIEW.md`: storage viewer run and signature checklist review
+- `V3_PLAN.md`: deadline, multi-key tree, admin model, recovery backlog
 
 ## Web demo
 

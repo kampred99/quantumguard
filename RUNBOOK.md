@@ -5,7 +5,8 @@
 - Network: QMS Testnet 2, chain 19480, RPC `https://rpc.testnet.qms.finance`
 - State file: `account_state.json` (plaintext or encrypted envelope)
 - Deployer/gas wallet: key in `deployer.key`, address recorded in state and on-chain
-- Passphrase source for encrypted state: `QG_PASSPHRASE` or interactive prompt
+- Passphrase source for encrypted state: `QG_PASSPHRASE`, `QG_PASSPHRASE_FILE`, or interactive prompt
+- Operator passphrase file: `~/.secrets/quantumguard_state_passphrase` (0600, outside repo)
 
 ## RPC endpoints
 
@@ -40,6 +41,36 @@ Suggested cron on a host that holds the state:
 ```cron
 */15 * * * * cd /opt/quantumguard && /usr/bin/flock -n /tmp/qg.lock python3 monitor.py >> monitor.log 2>&1
 ```
+
+## Deploying and verifying
+
+```bash
+python scripts/deploy_verify.py            # deploy with deployer.key and verify on QMSScan
+python scripts/deploy_verify.py --verify-only
+```
+
+State commands (`deploy`, `execute`, `encrypt-state`, `backup`, `restore`,
+`scripts/lock.py`) take an exclusive lock on `account_state.json.lock`. A
+second concurrent signer exits with `state lock busy` instead of reusing a key.
+
+## Relayer service
+
+```bash
+RELAYER_API_KEY=... python relayer.py --host 127.0.0.1 --port 8787 --rate 10
+curl -s http://127.0.0.1:8787/health
+```
+
+Every request is simulated with `eth_call` before gas is spent; validation
+failures return 400 and never broadcast. Run it behind a firewall or reverse
+proxy that terminates TLS and forwards `X-API-Key`.
+
+## Freezing an account
+
+```bash
+python scripts/lock.py          # asks for confirmation unless --yes
+```
+
+Only the recorded deployer key can call `lock()`. Freezing is permanent.
 
 ## Deploying a new account
 

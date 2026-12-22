@@ -1,0 +1,41 @@
+# v3 design backlog (before the next contract)
+
+v2 (`0x8a42e69FA0ED8D5f83E9AFA09da490C717630888`) is frozen and source verified.
+Any change below requires a new contract, new tests, new verification, and a new
+external audit. Decide which items enter v3 before booking the audit.
+
+## Contract changes
+
+1. **Deadline in `actionDigest`.** Add `uint256 deadline` and
+   `error Expired()`. The digest becomes
+   `keccak256(abi.encode(chainid, address(this), target, value, keccak256(data), nonce, newNextHash, deadline))`.
+   Reject `block.timestamp > deadline`. Closes the "leaked signature stays valid
+   forever" low finding from `CRYPTO_TRAINING_REVIEW.md`.
+2. **Multi-key tree (XMSS-style).** Commit a Merkle root of one-time keys
+   (for example 16 or 256 leaves) plus a pre-committed next root. Each execute
+   reveals the used leaf index, its WOTS signature and the Merkle auth path,
+   then increments an on-chain leaf counter. Reseed commits a new root. This
+   replaces key material every 16 or 256 actions instead of every action and
+   cuts the number of rotation transactions.
+3. **Admin model.** Constructor takes an explicit `admin`; allow `admin = 0`
+   (no freeze) or a multisig/timelock address. Current v2 deployer is a single
+   EOA with irreversible `lock()`.
+4. **Recovery (optional).** Guardian quorum or timelock can rotate to a new
+   root after a delay. Must be bounded (no guardian can move funds directly)
+   and abortable by the current key.
+5. **Gas study before freezing parameters.** Benchmark w=8 vs w=16/w=2 and
+   tree heights 4/8; pick the best verification gas and signature size for QMS
+   block limits. Consider `executeBatch` only if it can stay bound to one
+   digest and one counter increment.
+
+## Off-chain follow-ups that do not need a new contract
+
+- Relayer service (`relayer.py`) uses public RPC today; add a private
+  submission endpoint or private mempool when one is available.
+- Browser wallet: connect MetaMask/Rabby, create/encrypt a keystore in the
+  browser (WebCrypto), deploy and execute without the CLI.
+- ERC-4337 adapter: expose the WOTS validator through `validateUserOp` with a
+  bundler/paymaster; depends on QMS EntryPoint availability.
+- Indexer feeding a public status/history page.
+- Formal verification with Halmos/Lean for the digest/rotation invariants.
+- Top-up automation for the gas wallet and relayer monitoring.
