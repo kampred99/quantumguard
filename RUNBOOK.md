@@ -72,7 +72,9 @@ curl -s http://127.0.0.1:8787/health
 
 Jobs persist in SQLite (`--queue`, default `relayer_queue.sqlite`); `POST /relay`
 returns `202 {job}` and a worker thread simulates with `eth_call` before
-gas is spent. Track with `GET /job/<id>`. `--private-rpc URL` submits raw
+gas is spent. Track with `GET /job/<id>`. `--mode final` switches the relayer to the `PQAccountFinal` ABI/payload
+(deadline, idx, proof, newNextRoot); default is `v2`.
+`--private-rpc URL` submits raw
 transactions through a private endpoint instead of the public RPC.
 `--topup-keyfile` + `--topup-min`/`--topup-amount` top up the gas wallet
 before work. Run it behind TLS and forward `X-API-Key`.

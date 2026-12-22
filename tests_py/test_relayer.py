@@ -81,3 +81,28 @@ class RelayerQueueAndTopupTests(unittest.TestCase):
         self.assertEqual(relayer.plan_topup(0.2, 0.5, 1.0), 1.0)
         self.assertEqual(relayer.plan_topup(0.8, 0.5, 1.0), 0.0)
         self.assertEqual(relayer.plan_topup(0.1, 0.5, 0.0), 0.0)
+
+
+class FinalValidationTests(unittest.TestCase):
+    def good(self):
+        return {"target": "0x000000000000000000000000000000000000dEaD", "value": 0, "data": "0x",
+                "nonce": 1, "deadline": 1999999999, "idx": 0, "signature": "00" * 2144,
+                "publicKey": "11" * 2144, "proof": ["22" * 32, "33" * 32], "newNextRoot": "44" * 32}
+
+    def test_final_accepts_valid(self):
+        import relayer as rl
+        out = rl.validate_final_request(self.good())
+        self.assertEqual(len(out["signature"]), 2144)
+        self.assertEqual(out["proof"], [int("22" * 32, 16), int("33" * 32, 16)])
+
+    def test_final_rejects_bad_proof(self):
+        import relayer as rl
+        p = self.good(); p["proof"] = []
+        with self.assertRaises(ValueError):
+            rl.validate_final_request(p)
+
+    def test_final_rejects_short_signature(self):
+        import relayer as rl
+        p = self.good(); p["signature"] = "00" * 1088
+        with self.assertRaises(ValueError):
+            rl.validate_final_request(p)

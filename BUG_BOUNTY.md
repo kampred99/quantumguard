@@ -51,6 +51,6 @@ Total Foundry suite after fixes: 59 tests passing.
 
 `Relayer._broadcast` passed `raw_hex` verbatim; `HexBytes.hex()` may omit `0x`. It now normalises the prefix before `eth_sendRawTransaction`.
 
-## Finding 5 (Low, documented): relayer execute ABI is v2 only
+## Finding 5 (Low, fixed): relayer execute ABI was v2 only
 
-`relayer.py` builds calls with the v2 `PQAccount` ABI and cannot relay `PQAccountFinal` execute payloads until wired to `FINAL_ABI`/selector.
+`relayer.py` now supports `--mode final` with `validate_final_request` (2144-byte w16 signature/public key, proof 1..8, deadline/idx/newNextRoot) and compiled `PQAccountFinal` ABI; default remains v2.

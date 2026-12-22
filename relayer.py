@@ -85,7 +85,8 @@ def validate_request(payload: dict) -> dict:
 class Relayer:
     def __init__(self, account: str, key: str, proxy: str | None = None,
                  private_rpc: str | None = None, topup_key: str | None = None,
-                 topup_min: float = 0.5, topup_amount: float = 1.0):
+                 topup_min: float = 0.5, topup_amount: float = 1.0, mode: str = "v2"):
+        self.mode = mode
         self.account = Web3.to_checksum_address(account)
         self.w3 = qg.w3conn(proxy)
         self.acct = Account.from_key(key)
@@ -93,7 +94,12 @@ class Relayer:
         self.topup_key = topup_key
         self.topup_min = topup_min
         self.topup_amount = topup_amount
-        self.contract = self.w3.eth.contract(address=self.account, abi=ABI)
+        if mode == "final":
+            import qg_final
+            _, abi = qg_final.compile_final()
+            self.contract = self.w3.eth.contract(address=self.account, abi=abi)
+        else:
+            self.contract = self.w3.eth.contract(address=self.account, abi=ABI)
 
     def maybe_topup(self) -> float:
         if not self.topup_key:
@@ -122,17 +128,28 @@ class Relayer:
         return self.w3.eth.send_raw_transaction(raw_hex).hex()
 
     def relay(self, payload: dict) -> dict:
-        req = validate_request(payload)
-        tx = self.contract.functions.execute(
-            req["target"], req["value"], req["data"], req["nonce"],
-            req["signature"], req["public_key"], req["new_next"],
-        ).build_transaction({
-            "from": self.acct.address,
-            "nonce": self.w3.eth.get_transaction_count(self.acct.address),
-            "chainId": CHAIN_ID,
-            "value": 0,
-            "gas": GAS_LIMIT,
-        })
+        if self.mode == "final":
+            req = validate_final_request(payload)
+            tx = self.contract.functions.execute(
+                req["target"], req["value"], req["data"], req["nonce"], req["deadline"], req["idx"],
+                req["signature"], req["public_key"], req["proof"], req["new_next"],
+            ).build_transaction({
+                "from": self.acct.address,
+                "nonce": self.w3.eth.get_transaction_count(self.acct.address),
+                "chainId": CHAIN_ID, "value": 0, "gas": GAS_LIMIT,
+            })
+        else:
+            req = validate_request(payload)
+            tx = self.contract.functions.execute(
+                req["target"], req["value"], req["data"], req["nonce"],
+                req["signature"], req["public_key"], req["new_next"],
+            ).build_transaction({
+                "from": self.acct.address,
+                "nonce": self.w3.eth.get_transaction_count(self.acct.address),
+                "chainId": CHAIN_ID,
+                "value": 0,
+                "gas": GAS_LIMIT,
+            })
         try:
             self.w3.eth.call({
                 "from": self.acct.address, "to": self.account,
@@ -148,6 +165,33 @@ class Relayer:
         txh = self._broadcast(signed.raw_transaction.hex())
         rcpt = self.w3.eth.wait_for_transaction_receipt(txh, timeout=180)
         return {"hash": txh, "status": rcpt.status, "block": rcpt.blockNumber, "gasUsed": rcpt.gasUsed}
+
+
+def validate_final_request(payload: dict) -> dict:
+    if not isinstance(payload, dict):
+        raise ValueError("body must be a JSON object")
+    target = payload.get("target")
+    if not isinstance(target, str) or not re.fullmatch(r"0x[0-9a-fA-F]{40}", target):
+        raise ValueError("target must be a 20-byte address")
+    try:
+        value = int(payload.get("value", 0)); nonce = int(payload.get("nonce", -1))
+        deadline = int(payload.get("deadline", 0)); idx = int(payload.get("idx", -1))
+    except Exception as exc:
+        raise ValueError("value, nonce, deadline and idx must be integers") from exc
+    if min(value, nonce, deadline, idx) < 0:
+        raise ValueError("numeric fields must be non-negative")
+    sig = _hex_bytes(payload.get("signature", ""), "signature", 2144)
+    pub = _hex_bytes(payload.get("publicKey", ""), "publicKey", 2144)
+    nn = _hex_bytes(payload.get("newNextRoot", ""), "newNextRoot", 32)
+    proof_raw = payload.get("proof")
+    if not isinstance(proof_raw, list) or not (1 <= len(proof_raw) <= 8):
+        raise ValueError("proof must be a list of 1..8 bytes32")
+    proof = [int.from_bytes(_hex_bytes(x, "proof", 32), "big") for x in proof_raw]
+    data_hex = payload.get("data", "0x")
+    data = _hex_bytes(data_hex, "data") if data_hex not in ("0x", "0X", "") else b""
+    return {"target": Web3.to_checksum_address(target), "value": value, "data": data,
+            "nonce": nonce, "deadline": deadline, "idx": idx, "signature": sig,
+            "public_key": pub, "proof": proof, "new_next": nn}
 
 
 class JobQueue:
@@ -257,7 +301,10 @@ def make_handler(relayer: Relayer, api_key: str | None, limiter: RateLimiter, qu
                 return
             try:
                 payload = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)))
-                validate_request(payload)
+                if relayer.mode == "final":
+                    validate_final_request(payload)
+                else:
+                    validate_request(payload)
                 if queue is not None:
                     job_id = queue.enqueue(payload)
                     self._json(202, {"job": job_id, "status": "queued"})
@@ -288,6 +335,7 @@ def main() -> int:
     ap.add_argument("--topup-keyfile", default=os.environ.get("RELAYER_TOPUP_KEYFILE", ""))
     ap.add_argument("--topup-min", type=float, default=0.5)
     ap.add_argument("--topup-amount", type=float, default=1.0)
+    ap.add_argument("--mode", choices=["v2", "final"], default="v2")
     args = ap.parse_args()
     account = args.account
     if not account:
@@ -299,7 +347,7 @@ def main() -> int:
         topup_key = qg._load_key(args.topup_keyfile)
     relayer = Relayer(account, qg._load_key(args.keyfile), args.proxy,
                       private_rpc=args.private_rpc or None, topup_key=topup_key,
-                      topup_min=args.topup_min, topup_amount=args.topup_amount)
+                      topup_min=args.topup_min, topup_amount=args.topup_amount, mode=args.mode)
     queue = JobQueue(args.queue)
 
     def worker():
