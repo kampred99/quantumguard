@@ -51,7 +51,7 @@ check('execute advances nonce and leaf', exMsg.startsWith('Executed') && exMsg.i
 const sent = await page.evaluate(() => window.__sent);
 check('two transactions sent', sent.length === 2);
 check('execute calldata uses PQAccountFinal selector', sent[1].data.startsWith('0xb5d3a492'), sent[1].data.slice(0, 10));
-check('deploy calldata carries bytecode + constructor args', sent[0].data.length > 4406 * 2 + 200, String(sent[0].data.length));
+check('deploy calldata carries bytecode + constructor args', sent[0].data.length > 4406 * 2 + 200 && !sent[0].data.startsWith('0x0x'), String(sent[0].data.length));
 
 await page.reload({ waitUntil: 'networkidle' });
 await page.fill('#wallet-pass', 'wrong-pass');

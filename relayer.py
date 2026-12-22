@@ -111,6 +111,8 @@ class Relayer:
 
     def _broadcast(self, raw_hex: str) -> str:
         if self.private_rpc:
+            if not raw_hex.startswith('0x'):
+                raw_hex = '0x' + raw_hex
             payload = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_sendRawTransaction", "params": [raw_hex]}).encode()
             req = urllib.request.Request(self.private_rpc, data=payload, headers={"content-type": "application/json"})
             body = json.loads(urllib.request.urlopen(req, timeout=30).read())

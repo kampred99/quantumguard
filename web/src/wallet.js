@@ -97,7 +97,7 @@ export async function deploy({ height = 2, guardian1, guardian2, delay = 172800,
   const nxt = newBatch(height);
   const root = batchRoot(cur);
   const nextRoot = batchRoot(nxt);
-  const data = '0x' + encodeDeploy({
+  const data = encodeDeploy({
     root, nextRoot, height, admin: account, guardian1, guardian2, delay,
   });
   const tx = await rpc('eth_sendTransaction', [{ from: account, data, gas: '0x3d0900' }]);
@@ -123,7 +123,8 @@ export async function execute({ target, data = '0x', value = 0, password }) {
   const idx = state.leaf_index;
   const n = state.nonce;
   const last = idx === leaves - 1;
-  const newNextRoot = last ? batchRoot(state.next_keys) : '0x' + '00'.repeat(32);
+  const nextAfter = last ? newBatch(height) : null;
+  const newNextRoot = last ? batchRoot(nextAfter) : '0x' + '00'.repeat(32);
   const deadline = Math.floor(Date.now() / 1000) + 3600;
   const dataBytes = hexToBytes(data);
   const digest = finalActionDigest({
@@ -142,9 +143,9 @@ export async function execute({ target, data = '0x', value = 0, password }) {
   if (Number(rcpt.status) !== 1) throw new Error('execute transaction failed');
   if (last) {
     state.current_keys = state.next_keys;
-    state.next_keys = newBatch(height);
+    state.next_keys = nextAfter;
     state.root = state.next_root;
-    state.next_root = batchRoot(state.next_keys);
+    state.next_root = newNextRoot;
     state.leaf_index = 0;
   } else {
     state.leaf_index = idx + 1;

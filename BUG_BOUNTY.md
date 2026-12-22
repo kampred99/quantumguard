@@ -41,3 +41,16 @@ Tests updated (`test/PQAccount4337.t.sol`).
 - `web/src/final.js`: selector/digest/encode/decode/proof/w16 vectors match Python.
 
 Total Foundry suite after fixes: 59 tests passing.
+
+## Finding 3 (High, fixed): web wallet deploy calldata had a double `0x` prefix, and leaf-rotation used the wrong new root
+
+- `wallet.js` prepended `0x` to an already `0x`-prefixed compiled bytecode, producing invalid transaction data (`0x0x...`). Fixed: use `encodeDeploy(...)` directly; e2e asserts no `0x0x`.
+- On the last leaf both `wallet.js` and `qg_final.py` passed `root(next_keys)` as `newNextRoot` and generated the following batch only after success. The contract sets `nextRoot = newNextRoot`, so local state and chain diverged at the next batch. Fixed: generate `next_after` before signing the last leaf, commit `root(next_after)` as `newNextRoot`, then promote `next_keys -> current_keys` and `next_after -> next_keys`. `qg_final.py` also persists `next_after` in `pending_tx` and reconciles confirmed pending transactions.
+
+## Finding 4 (Medium, fixed): relayer private RPC raw transaction could miss the `0x` prefix
+
+`Relayer._broadcast` passed `raw_hex` verbatim; `HexBytes.hex()` may omit `0x`. It now normalises the prefix before `eth_sendRawTransaction`.
+
+## Finding 5 (Low, documented): relayer execute ABI is v2 only
+
+`relayer.py` builds calls with the v2 `PQAccount` ABI and cannot relay `PQAccountFinal` execute payloads until wired to `FINAL_ABI`/selector.

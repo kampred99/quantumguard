@@ -154,13 +154,28 @@ def cmd_execute(args) -> None:
 
 def _cmd_execute(args) -> None:
     state, encrypted = load_state()
-    if state.get("pending_tx"):
-        raise SystemExit("pending_tx exists; reconcile before signing again")
     key = qg._load_key(args.keyfile)
     acct = Account.from_key(key)
     w3 = qg.w3conn(args.proxy)
     _, abi = compile_final()
     c = w3.eth.contract(address=Web3.to_checksum_address(state["account"]), abi=abi)
+    if state.get("pending_tx"):
+        ptx = state["pending_tx"]
+        rc = w3.eth.get_transaction_receipt(ptx["hash"])
+        if rc is None or rc.status != 1:
+            raise SystemExit("pending_tx unresolved or reverted; refusing to sign")
+        state["nonce"] = ptx["nonce_used"] + 1
+        if ptx["last"]:
+            state["current_keys"] = state["next_keys"]
+            state["next_keys"] = ptx["next_after"]
+            state["root"] = state["next_root"]
+            state["next_root"] = ptx["new_next_root"]
+            state["leaf_index"] = 0
+        else:
+            state["leaf_index"] = ptx["idx"] + 1
+        state.pop("pending_tx", None)
+        save_state(state, encrypted, os.environ.get("QG_PASSPHRASE") or None)
+        print("reconciled pending_tx")
     if c.functions.locked().call():
         raise SystemExit("account locked")
     root = c.functions.currentRoot().call().hex().replace("0x", "").lower()
@@ -177,8 +192,10 @@ def _cmd_execute(args) -> None:
     cur_keys = state["current_keys"]
     last = idx == leaves_n - 1
     new_next_root = bytes([0]) * 32
+    next_after = None
     if last:
-        new_next_root = batch_roots(state["next_keys"])
+        next_after = new_batch(height)
+        new_next_root = batch_roots(next_after)
     target = Web3.to_checksum_address(args.to)
     data = bytes.fromhex(args.data.replace("0x", ""))
     deadline = int(time.time()) + args.deadline
@@ -196,7 +213,10 @@ def _cmd_execute(args) -> None:
     except Exception as exc:
         raise SystemExit(f"simulation reverted: {exc}")
     def remember_pending(tx_hash):
-        state["pending_tx"] = {"hash": tx_hash, "nonce_used": n, "idx": idx}
+        state["pending_tx"] = {
+            "hash": tx_hash, "nonce_used": n, "idx": idx, "last": last,
+            "next_after": next_after, "new_next_root": "0x" + new_next_root.hex(),
+        }
         save_state(state, encrypted, os.environ.get("QG_PASSPHRASE") or None)
 
     res = qg.send(w3, tx, key, on_signed=remember_pending)
@@ -205,9 +225,9 @@ def _cmd_execute(args) -> None:
     state.pop("pending_tx", None)
     if last:
         state["current_keys"] = state["next_keys"]
-        state["next_keys"] = new_batch(height)
+        state["next_keys"] = next_after
         state["root"] = state["next_root"]
-        state["next_root"] = "0x" + batch_roots(state["next_keys"]).hex()
+        state["next_root"] = "0x" + new_next_root.hex()
         state["leaf_index"] = 0
     else:
         state["leaf_index"] = idx + 1
