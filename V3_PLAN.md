@@ -5,8 +5,9 @@ Status 22 Dec 2026: draft contracts implement items 1, 2, 3 and 4.
 `contracts/PQAccountTree.sol` adds a configurable-height Merkle tree of WOTS
 keys with leaf index tracking, pre-committed next root rotation and next-root
 commitment (6 tests). `PQAccountV3.sol` also carries the 2-guardian timelocked recovery from item 4.
-None is deployed or wired into the CLI/web; item 5 (gas study on deployed
-params) remains design only.
+None is deployed or wired into the CLI/web. Item 5 gas study is in
+`GAS_STUDY.md`: w=16 verify measured 524,272 gas vs 1,822,251 for w=8 (3.48x
+cheaper, about 1.26M net saving per execute at ~34k extra calldata).
 
 v2 (`0x8a42e69FA0ED8D5f83E9AFA09da490C717630888`) is frozen and source verified.
 Any change below requires a new contract, new tests, new verification, and a new
