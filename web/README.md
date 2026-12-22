@@ -48,3 +48,25 @@ that allows only self-hosted assets, Google Fonts, and the QMS RPC endpoint.
 
 The signer is practice-only: the key lives in the tab's Web Worker, nothing is
 broadcast, and it does not control the live account.
+
+## Vercel
+
+The `web/` folder is also ready for Vercel. Static site only, no functions.
+
+Dashboard: Add New -> Project -> import `geimonline`/`kampred99` repo:
+- Root Directory: `web`
+- Framework Preset: Vite
+- Build Command: `npm run build`
+- Output Directory: `dist`
+
+CLI from `web/`:
+
+```bash
+npm install
+npx vercel           # preview
+npx vercel --prod    # production
+```
+
+`vercel.json` pins build settings and mirrors the CSP/security headers from
+`public/_headers`. Optional `VITE_QMS_RPC` works the same as on Cloudflare
+(update `connect-src` in `vercel.json` if you change the RPC host).
