@@ -8,7 +8,8 @@ draft to a CLI (deploy, verify, execute, recover-propose/approve/execute, lock)
 with w=16 signing and Merkle proof generation in `final_state.json`.
 `web/src/final.js` adds browser ABI encode/decode, actionDigest, Merkle root/proof
 and signature verification checks, covered by `web/tests/final.mjs` in CI.
-Leaf definition is `keccak256(raw publicKey bytes)` in both Python and JS
+`qg_final.py execute` holds the state lock and persists `pending_tx` before
+broadcast, matching the live v2 signer safety. Leaf definition is `keccak256(raw publicKey bytes)` in both Python and JS
 (matching the Solidity contract).
 `contracts/PQAccountV3.sol` adds deadline + explicit admin (7 tests).
 `contracts/PQAccountTree.sol` adds a configurable-height Merkle tree of WOTS

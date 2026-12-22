@@ -147,7 +147,14 @@ def cmd_verify(args) -> int:
 
 
 def cmd_execute(args) -> None:
+    with keystore.state_lock(STATE):
+        _cmd_execute(args)
+
+
+def _cmd_execute(args) -> None:
     state, encrypted = load_state()
+    if state.get("pending_tx"):
+        raise SystemExit("pending_tx exists; reconcile before signing again")
     key = qg._load_key(args.keyfile)
     acct = Account.from_key(key)
     w3 = qg.w3conn(args.proxy)
@@ -187,9 +194,14 @@ def cmd_execute(args) -> None:
         w3.eth.call({"from": acct.address, "to": state["account"], "data": tx["data"], "value": 0, "gas": args.gas}, block_identifier="latest")
     except Exception as exc:
         raise SystemExit(f"simulation reverted: {exc}")
-    res = qg.send(w3, tx, key)
+    def remember_pending(tx_hash):
+        state["pending_tx"] = {"hash": tx_hash, "nonce_used": n, "idx": idx}
+        save_state(state, encrypted, os.environ.get("QG_PASSPHRASE") or None)
+
+    res = qg.send(w3, tx, key, on_signed=remember_pending)
     if res.get("status") != 1:
-        raise SystemExit(f"execute failed: {res}")
+        raise SystemExit(f"execute failed; pending_tx kept: {res}")
+    state.pop("pending_tx", None)
     if last:
         state["current_keys"] = state["next_keys"]
         state["next_keys"] = new_batch(height)
