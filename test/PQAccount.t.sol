@@ -215,6 +215,15 @@ contract PQAccountTest is WOTSHelper {
         require(address(account).balance == 1 ether, "balance");
     }
 
+    function testGasValidExecuteUnderBudget() public {
+        bytes32 digest = _digest(address(0xdEaD), 0, "", 0, hashC);
+        bytes memory sig = sign(seedA, digest);
+        uint256 before = gasleft();
+        account.execute(address(0xdEaD), 0, "", 0, sig, pubA, hashC);
+        uint256 used = before - gasleft();
+        require(used < 2_000_000, "execute exceeded 2M gas budget");
+    }
+
     function testTwoSequentialRotations() public {
         bytes32 d1 = _digest(address(0xdEaD), 0, "", 0, hashC);
         account.execute(address(0xdEaD), 0, "", 0, sign(seedA, d1), pubA, hashC);

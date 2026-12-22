@@ -60,13 +60,13 @@ PY
 
 ## Test evidence
 
-- Foundry suite: 21 tests, all passing (`forge test`).
+- Foundry suite: 23 tests, all passing (`forge test`), including a stateful sequence fuzz test of mixed valid, junk, replay and lock attempts and a 2M gas budget test.
 - Coverage (`forge coverage --report summary`):
   - `PQAccount.sol`: 100% lines, 100% statements, 100% branches, 100% functions
   - `WOTSVerifier.sol`: 92.31% lines, 94.74% statements, 100% branches; the only uncovered helper is `packedLength()` (not used on-chain)
   - Total: 96.67% lines, 97.37% statements, 100% branches
 - Property/fuzz tests: digest field binding (128 runs), checksum digits (128 runs).
-- Python tests: 27 unit tests across keystore, locks, WOTS, RPC failover, indexer, relayer validation.
+- Python tests: 30 unit tests across keystore, locks, WOTS, RPC failover, indexer, relayer validation, gas top-up planning.
 - Differential vectors: Python-generated signatures checked by the JS signer (`web/tests/vectors.mjs`).
 - E2E: Playwright checks live chain read, tx verification, browser signer, error state, keyboard, and mobile overflow.
 - Live regression: web verifier checks tx `0xfac656a0…` against `actionDigest()` on-chain; `verify_account.py` and `monitor.py` both pass at nonce 3.

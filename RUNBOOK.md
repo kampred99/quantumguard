@@ -42,6 +42,16 @@ Suggested cron on a host that holds the state:
 */15 * * * * cd /opt/quantumguard && /usr/bin/flock -n /tmp/qg.lock python3 monitor.py >> monitor.log 2>&1
 ```
 
+## Gas wallet top-up
+
+```bash
+python scripts/fund_gas.py --min 0.5 --amount 1.0 --dry-run
+QG_FUND_KEY=... python scripts/fund_gas.py --min 0.5 --amount 1.0 --to 0x...
+```
+
+The funding key is separate from the deployer/relayer key. The script sends
+only when the target balance is below the floor.
+
 ## Deploying and verifying
 
 ```bash

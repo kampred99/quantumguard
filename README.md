@@ -85,8 +85,9 @@ python verify_account.py         # confirm local current+next keys == chain
 python qg.py execute --to 0x...  # authorise a call with a WOTS signature
 ```
 
-Contracts are covered by a Foundry suite (`forge test`, 21 tests, 96.67% line
-coverage) and the Python tooling by 27 unit tests
+Contracts are covered by a Foundry suite (`forge test`, 23 tests, 96.67% line
+coverage, including a stateful action-sequence fuzz test and a gas budget test)
+and the Python tooling by 30 unit tests
 (`python -m unittest discover -s tests_py`). CI runs both, Slither static
 analysis, the web build, differential WOTS vectors, and Playwright e2e checks on
 every push.
@@ -118,6 +119,7 @@ python scripts/deploy_verify.py            # deploy + QMSScan source verificatio
 python scripts/deploy_verify.py --verify-only
 python scripts/lock.py                     # freeze with deployer key (irreversible)
 python relayer.py --port 8787              # HTTP relay API, simulation before send
+python scripts/fund_gas.py --min 0.5 --amount 1.0 --dry-run   # gas wallet top-up
 ```
 
 `relayer.py` exposes `POST /relay` for pre-signed `execute` requests. It pays

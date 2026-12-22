@@ -7,16 +7,16 @@ repository from what still blocks mainnet use.
 
 | Area | Item | Evidence |
 |---|---|---|
-| Contract tests | 21 Foundry tests, 96.67% line coverage (PQAccount 100%): rotation, replay, wrong nonce/key, tampered signature, swapped `newNextHash`, zero keys, reverting target rollback, reentrancy, lock, receive, digest binding fuzz, checksum fuzz | `test/PQAccount.t.sol`, `forge test`, `forge coverage` |
+| Contract tests | 23 Foundry tests, 96.67% line coverage (PQAccount 100%): rotation, replay, wrong nonce/key, tampered signature, swapped `newNextHash`, zero keys, reverting target rollback, reentrancy, lock, receive, digest binding fuzz, checksum fuzz, stateful action-sequence fuzz, 2M gas budget test | `test/PQAccount.t.sol`, `forge test`, `forge coverage` |
 | Static analysis | Slither 0.11.6 clean under documented exclusions; 7 original findings dispositioned | `slither.config.json`, `AUDIT.md` |
 | Audit package | Scope, invariants, bytecode match proof, reviewer questions | `AUDIT.md` |
-| CI | Contracts (test + Slither), Python (selftest + 27 unit tests), web build, differential WOTS vectors, Playwright e2e on every push; manual web deploy workflow | `.github/workflows/ci.yml`, `.github/workflows/deploy-web.yml` |
+| CI | Contracts (test + Slither), Python (selftest + 30 unit tests), web build, differential WOTS vectors, Playwright e2e on every push; manual web deploy workflow | `.github/workflows/ci.yml`, `.github/workflows/deploy-web.yml` |
 | Key storage | Encrypted state envelope (scrypt N=32768 + AES-256-GCM), atomic 0600 writes, encrypted backup/export, restore drill, exclusive file lock against concurrent signers; operator state encrypted live with passphrase file at `~/.secrets/quantumguard_state_passphrase` | `keystore.py`, `qg.py`, `tests_py/test_keystore.py` |
 | Signer safety | Pre-signing chain checks (`currentKeyHash`, `nextKeyHash`, `locked`), `eth_call` simulation before broadcast, pending tx persisted before broadcast and reconciled after, reverted-broadcast lockout, duplicate-sign refusal | `qg.py`, `demo/record.py`, `verify_account.py`, `CRYPTO_TRAINING_REVIEW.md` |
 | Attack regression | Critical flaws from v1 have code-level regression tests | `test/PQAccount.t.sol` (`testSwappedNextHashReverts`, `testBadSignatureReverts`) |
 | Monitoring | Health check with JSON output, exit codes, webhook alerts, gas floor, state/chain comparison, RPC failover list | `monitor.py`, `qg.py` |
 | Relayer | HTTP relay with payload validation, eth_call simulation, rate limit, API key, gas wallet | `relayer.py`, `tests_py/test_relayer.py` |
-| Deployment scripts | One-command deploy + QMSScan verification, irreversible lock helper | `scripts/deploy_verify.py`, `scripts/lock.py` |
+| Deployment scripts | One-command deploy + QMSScan verification, irreversible lock helper, gas wallet top-up | `scripts/deploy_verify.py`, `scripts/lock.py`, `scripts/fund_gas.py` |
 | v3 design | Deadline, multi-key tree, admin model, recovery backlog documented | `V3_PLAN.md` |
 | Indexing | Normalized tx history ledger from explorer API | `indexer.py` |
 | Web | Static Cloudflare Pages build, CSP headers, live chain read, browser signer, live tx verifier, Playwright e2e and Python/JS differential vectors in CI | `web/`, `web/tests/`, `web/DESIGN.md` |
