@@ -85,7 +85,7 @@ python verify_account.py         # confirm local current+next keys == chain
 python qg.py execute --to 0x...  # authorise a call with a WOTS signature
 ```
 
-Contracts are covered by a Foundry suite (`forge test`, 57 tests, including a
+Contracts are covered by a Foundry suite (`forge test`, 59 tests, including a
 stateful action-sequence fuzz test, a gas budget test, 11 tests for the v3
 draft account and 6 tests for the Merkle multi-key draft) and the Python
 tooling by 35 unit tests
@@ -148,6 +148,7 @@ try each endpoint in order.
 - `RUNBOOK.md`: operator procedures and incident response
 - `LEGAL_TEMPLATES.md`: terms and privacy starting points (not legal advice)
 - `CRITICAL_FINDINGS.md`: the two v1 flaws with proofs and fixes
+- `BUG_BOUNTY.md`: internal bounty findings and fixes
 - `CRYPTO_TRAINING_REVIEW.md`: storage viewer run and signature checklist review
 - `GAS_STUDY.md`: measured w=8 vs w=16 verification gas
 - `web/src/final.js`: browser ABI + Merkle + w16 verification for `PQAccountFinal`

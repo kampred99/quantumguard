@@ -153,7 +153,8 @@ contract PQAccountFinal {
         recoveryCurrentRoot = newCurrentRoot;
         recoveryNextRoot = newNextRoot;
         recoveryProposedAt = block.timestamp;
-        if (msg.sender == guardian1) recoveryGuardian1 = true; else recoveryGuardian2 = true;
+        recoveryGuardian1 = (msg.sender == guardian1);
+        recoveryGuardian2 = (msg.sender == guardian2);
         emit RecoveryProposed(newCurrentRoot, newNextRoot, msg.sender);
     }
 

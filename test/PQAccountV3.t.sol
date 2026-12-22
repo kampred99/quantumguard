@@ -159,4 +159,19 @@ contract PQAccountV3Test is WOTSHelper {
             require(bytes4(reason) == PQAccountV3.BadGuardians.selector, "wrong error");
         }
     }
+
+    function testStaleApprovalDoesNotCarryOver() public {
+        vm.prank(address(0xA11CE));
+        account.proposeRecovery(hashC, hashD);
+        vm.prank(address(0xB0B));
+        account.approveRecovery();
+        // guardian1 re-proposes different roots; guardian2's old approval must not carry over
+        vm.prank(address(0xA11CE));
+        account.proposeRecovery(hashD, hashC);
+        require(!account.recoveryGuardian2(), "stale approval carried over");
+        vm.warp(block.timestamp + 2 days);
+        try account.executeRecovery() { revert("recovery executed with stale approval"); } catch (bytes memory r) {
+            require(bytes4(r) == PQAccountV3.NoRecovery.selector, "wrong error");
+        }
+    }
 }

@@ -187,4 +187,18 @@ contract PQAccountFinalTest {
             require(bytes4(r) == PQAccountFinal.BadGuardians.selector, "guard error");
         }
     }
+
+    function testStaleApprovalDoesNotCarryOver() public {
+        vm.prank(address(0xA11CE));
+        account.proposeRecovery(root2, root3);
+        vm.prank(address(0xB0B));
+        account.approveRecovery();
+        vm.prank(address(0xA11CE));
+        account.proposeRecovery(root3, root2);
+        require(!account.recoveryGuardian2(), "stale approval carried over");
+        vm.warp(block.timestamp + 2 days);
+        try account.executeRecovery() { revert("recovery executed with stale approval"); } catch (bytes memory r) {
+            require(bytes4(r) == PQAccountFinal.NoRecovery.selector, "wrong error");
+        }
+    }
 }

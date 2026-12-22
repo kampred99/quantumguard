@@ -15,8 +15,9 @@ contract MockEntryPoint {
     {
         return acct.validateUserOp(op, hash, 0);
     }
-    function exec(PQAccount4337 acct, address target, uint256 value, bytes calldata data, bytes32 hash) external {
-        acct.execute4337(target, value, data, hash);
+    function exec(PQAccount4337 acct, bytes calldata callData) external {
+        (bool ok,) = address(acct).call(callData);
+        require(ok, "entrypoint exec failed");
     }
 }
 
@@ -98,11 +99,12 @@ contract PQAccount4337Test {
     {
         digest = account.userOpDigest(userOpHash, deadline, idx, newRoot);
         bytes32[] memory proof = _proof(leaves, idx);
-        bytes memory callData = abi.encode(
-            address(target), uint256(0), abi.encodeWithSelector(Target.ping.selector),
-            deadline, idx, _sign(seed, digest), pub, proof, newRoot
+        bytes memory callData = abi.encodeWithSelector(
+            PQAccount4337.execute4337.selector, address(target), uint256(0), abi.encodeWithSelector(Target.ping.selector)
         );
         op = _op(userOpHash, callData);
+        op.sender = address(account);
+        op.signature = abi.encode(deadline, idx, newRoot, _sign(seed, digest), pub, proof);
     }
 
     function testValidateAndExecute() public {
@@ -112,7 +114,7 @@ contract PQAccount4337Test {
         ep.validate(account, op, h);
         require(account.leafIndex() == 1, "leaf");
         require(account.approvedHash() == h, "approved");
-        ep.exec(account, address(target), 0, abi.encodeWithSelector(Target.ping.selector), h);
+        ep.exec(account, op.callData);
         require(target.calls() == 1, "target");
         require(account.approvedHash() == bytes32(0), "approval consumed");
     }
@@ -129,7 +131,7 @@ contract PQAccount4337Test {
 
     function testExecuteWithoutValidationReverts() public {
         bytes32 h = keccak256("userop-3");
-        try ep.exec(account, address(target), 0, abi.encodeWithSelector(Target.ping.selector), h) {
+        try ep.exec(account, abi.encodeWithSelector(Target.ping.selector)) {
             revert("exec without validation");
         } catch {}
     }

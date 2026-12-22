@@ -34,6 +34,9 @@ contract PQAccount4337 {
     uint256 public leafIndex;
     uint256 public nonce;
     bytes32 public approvedHash;
+    address public approvedTarget;
+    uint256 public approvedValue;
+    bytes32 public approvedDataHash;
 
     event UserOpValidated(bytes32 indexed userOpHash, uint256 leafIndex, uint256 nonce);
     event RootRotated(bytes32 newCurrentRoot, bytes32 newNextRoot);
@@ -66,9 +69,12 @@ contract PQAccount4337 {
         returns (uint256 validationData)
     {
         if (msg.sender != entryPoint) revert NotEntryPoint();
-        (address target, uint256 value, bytes memory data, uint256 deadline, uint256 idx,
-            bytes memory sig, bytes memory pub, bytes32[] memory proof, bytes32 newNextRoot) =
-            abi.decode(op.callData, (address, uint256, bytes, uint256, uint256, bytes, bytes, bytes32[], bytes32));
+        if (op.sender != address(this)) revert NotEntryPoint();
+        if (op.callData.length < 4 || bytes4(op.callData[:4]) != this.execute4337.selector) revert BadProof();
+        (address target, uint256 value, bytes memory data) =
+            abi.decode(op.callData[4:], (address, uint256, bytes));
+        (uint256 deadline, uint256 idx, bytes32 newNextRoot, bytes memory sig, bytes memory pub, bytes32[] memory proof) =
+            abi.decode(op.signature, (uint256, uint256, bytes32, bytes, bytes, bytes32[]));
 
         if (block.timestamp > deadline) revert Expired();
         if (idx != leafIndex || idx >= leaves) revert BadIndex();
@@ -98,6 +104,9 @@ contract PQAccount4337 {
             leafIndex = idx + 1;
         }
         approvedHash = userOpHash;
+        approvedTarget = target;
+        approvedValue = value;
+        approvedDataHash = keccak256(data);
         emit UserOpValidated(userOpHash, idx, nonce);
 
         if (missingAccountFunds > 0 && address(this).balance >= missingAccountFunds) {
@@ -107,13 +116,15 @@ contract PQAccount4337 {
         return 0;
     }
 
-    function execute4337(address target, uint256 value, bytes calldata data, bytes32 userOpHash) external {
+    function execute4337(address target, uint256 value, bytes calldata data) external {
         if (msg.sender != entryPoint) revert NotEntryPoint();
-        if (approvedHash != userOpHash || userOpHash == bytes32(0)) revert NoApproval();
+        if (approvedHash == bytes32(0)) revert NoApproval();
+        if (target != approvedTarget || value != approvedValue || keccak256(data) != approvedDataHash) revert NoApproval();
+        bytes32 h = approvedHash;
         approvedHash = bytes32(0);
         (bool ok,) = target.call{value: value}(data);
         require(ok, "target revert");
-        emit ActionExecuted(target, value, data, userOpHash);
+        emit ActionExecuted(target, value, data, h);
     }
 
     function userOpDigest(bytes32 userOpHash, uint256 deadline, uint256 idx, bytes32 newNextRoot)
