@@ -149,36 +149,38 @@
       <div class="prose">
         <h2 id="how-title">One key, one action</h2>
         <p>
-          WOTS splits a key into 34 chains. Each chain is a 32-byte value that
-          is hashed forward up to 255 times with
+          WOTS (w=16) splits a key into 67 chains: 64 message nibbles plus 3
+          checksum digits. Each chain is a 32-byte value hashed forward up to
+          15 times with
           <span class="mono-inline">keccak256("QG-WOTS-v2" || i || value)</span>.
-          A signature reveals one point on every chain, picked by the 32 digest
-          bytes and a two-byte checksum. A verifier hashes each revealed point
+          A signature reveals one point on every chain, picked by the 64 nibble
+          digits and a 3-digit checksum. A verifier hashes each revealed point
           the remaining steps to the chain end and compares the result with the
           public key.
         </p>
         <p>
-          The public key is 1,088 bytes, the signature is 1,088 bytes, and the
-          secret seed never leaves the signer. The contract stores only
-          <span class="mono-inline">keccak256(publicKey)</span> for the current
-          key and for the next one.
+          The public key and signature are 2,144 bytes each. The contract stores a
+          Merkle root of 16 keys (height 4); each leaf is
+          <span class="mono-inline">keccak256(publicKey)</span> and every execute
+          consumes one leaf with its Merkle proof before rotating the root.
         </p>
         <p>
           An <span class="mono-inline">execute</span> call verifies the
-          signature over a digest that binds chain ID, account address, target,
-          value, calldata hash, nonce and
-          <span class="mono-inline">newNextHash</span>. Then it promotes the
-          pre-committed next key to current, stores the new commitment, and
-          increments the nonce before calling the target.
+          Merkle proof for the current leaf and the w=16 signature over a digest
+          that binds chain ID, account address, target, value, calldata hash,
+          nonce, deadline, leaf index and <span class="mono-inline">currentRoot</span>/
+          <span class="mono-inline">newNextRoot</span>. It advances the leaf
+          index, rotates the root on the last leaf, and increments the nonce
+          before calling the target.
         </p>
       </div>
       <figure class="figure">
         <div class="formula" aria-label="Digest rule">
           <p><span class="dim">step</span>(i, v) = keccak256(<span class="accent-text">"QG-WOTS-v2"</span> ‖ uint8(i) ‖ v)</p>
-          <p><span class="dim">publicKey[i]</span> = step<sup>255</sup>(privateBase[i])</p>
-          <p><span class="dim">digest</span> = keccak256(abi.encode(</p>
-          <p class="indent">chainid, address(this), target, value,</p>
-          <p class="indent">keccak256(data), nonce, newNextHash))</p>
+          <p><span class="dim">publicKey[i]</span> = step<sup>15</sup>(privateBase[i]) · 67 chains</p>
+          <p><span class="dim">leaf</span> = keccak256(publicKey); proof verifies against currentRoot</p>
+          <p><span class="dim">digest</span> = keccak256(abi.encode(chainid, address(this), target, value,</p>
+          <p class="indent">keccak256(data), nonce, deadline, leafIndex, currentRoot, newNextRoot))</p>
         </div>
         <figcaption>Reference rule used by <span class="mono-inline">WOTSVerifier.sol</span> and by the signer on this page.</figcaption>
       </figure>
@@ -186,12 +188,11 @@
 
     <section class="sheet section" id="try" aria-labelledby="try-title">
       <div class="section-head">
-        <h2 id="try-title">Run the signer in your browser</h2>
+        <h2 id="try-title">Run the legacy v2 signer in your browser</h2>
         <p class="section-intro">
           This runs the same hash chains the contract verifies. A key is
           generated in a Web Worker, signs one digest, and is checked locally.
-          The practice key lives only in this tab. It does not control the live
-          account, and nothing is broadcast.
+          This practice signer demonstrates the legacy v2 w=8 (34 chains) algorithm. The live v3 contract uses w=16 (67 chains) with Merkle proofs. The practice key lives only in this tab. It does not control the live account, and nothing is broadcast.
         </p>
       </div>
 
@@ -350,10 +351,7 @@
         <div>
           <h3>What this is not</h3>
           <p>
-            A testnet prototype with a self-review, not a third-party audit.
-            The contract has no upgrade path. The deployer can freeze the
-            account permanently with <span class="mono-inline">lock()</span>;
-            it cannot move funds or undo the freeze.
+            A testnet prototype with a self-review, not a third-party audit. The admin and both guardians are still EOAs. The contract has no upgrade path. The admin can freeze the account permanently with <span class="mono-inline">lock()</span>; it cannot move funds or undo the freeze.
           </p>
           <h3>Version 3 draft</h3>
           <p>
@@ -372,7 +370,6 @@
       <nav aria-label="Project links">
         <a href="https://github.com/kampred99/quantumguard" rel="noopener">Repository</a>
         <a href="https://testnet.qmsscan.io/address/0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f" rel="noopener">Contract on QMSScan</a>
-        <a href="https://github.com/kampred99/quantumguard/blob/main/demo/video/quantumguard-demo.mp4" rel="noopener">Demo video (v2 legacy)</a>
         <a href="https://github.com/kampred99/quantumguard/blob/main/CRITICAL_FINDINGS.md" rel="noopener">Security report</a>
       </nav>
     </div>
