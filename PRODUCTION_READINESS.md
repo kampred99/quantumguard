@@ -7,7 +7,7 @@ repository from what still blocks mainnet use.
 
 | Area | Item | Evidence |
 |---|---|---|
-| Contract tests | 30 Foundry tests (23 v2, 7 v3 draft), 96.67% line coverage for v2 (PQAccount 100%): rotation, replay, wrong nonce/key, tampered signature, swapped `newNextHash`, zero keys, reverting target rollback, reentrancy, lock, receive, digest binding fuzz, checksum fuzz, stateful action-sequence fuzz, 2M gas budget test | `test/PQAccount.t.sol`, `forge test`, `forge coverage` |
+| Contract tests | 36 Foundry tests (23 v2, 7 v3 deadline/admin draft, 6 multi-key tree draft), 96.67% line coverage for v2 (PQAccount 100%): rotation, replay, wrong nonce/key, tampered signature, swapped `newNextHash`, zero keys, reverting target rollback, reentrancy, lock, receive, digest binding fuzz, checksum fuzz, stateful action-sequence fuzz, 2M gas budget test | `test/PQAccount.t.sol`, `forge test`, `forge coverage` |
 | Static analysis | Slither 0.11.6 clean under documented exclusions; 7 original findings dispositioned | `slither.config.json`, `AUDIT.md` |
 | Audit package | Scope, invariants, bytecode match proof, reviewer questions | `AUDIT.md` |
 | CI | Contracts (test + Slither), Python (selftest + 30 unit tests), web build, differential WOTS vectors, Playwright e2e on every push; manual web deploy workflow | `.github/workflows/ci.yml`, `.github/workflows/deploy-web.yml` |
@@ -17,7 +17,7 @@ repository from what still blocks mainnet use.
 | Monitoring | Health check with JSON output, exit codes, webhook alerts, gas floor, state/chain comparison, RPC failover list | `monitor.py`, `qg.py` |
 | Relayer | HTTP relay with payload validation, eth_call simulation, rate limit, API key, gas wallet | `relayer.py`, `tests_py/test_relayer.py` |
 | Deployment scripts | One-command deploy + QMSScan verification, irreversible lock helper, gas wallet top-up | `scripts/deploy_verify.py`, `scripts/lock.py`, `scripts/fund_gas.py` |
-| v3 draft | `PQAccountV3.sol` implements deadline + explicit admin with zero allowed; 7 tests pass; not deployed or wired into CLI/web | `contracts/PQAccountV3.sol`, `test/PQAccountV3.t.sol`, `V3_PLAN.md` |
+| v3 draft | `PQAccountV3.sol` (deadline + explicit admin, 7 tests) and `PQAccountTree.sol` (Merkle multi-key with root rotation, 6 tests); not deployed or wired into CLI/web | `contracts/PQAccountV3.sol`, `contracts/PQAccountTree.sol`, `test/`, `V3_PLAN.md` |
 | Indexing | Normalized tx history ledger from explorer API | `indexer.py` |
 | Web | Static Cloudflare Pages build, CSP headers, live chain read, browser signer, live tx verifier, Playwright e2e and Python/JS differential vectors in CI | `web/`, `web/tests/`, `web/DESIGN.md` |
 | Docs | Threat model, disclosure policy, runbook, legal templates, critical findings report, external checklist review | `THREAT_MODEL.md`, `SECURITY.md`, `RUNBOOK.md`, `LEGAL_TEMPLATES.md`, `CRITICAL_FINDINGS.md`, `CRYPTO_TRAINING_REVIEW.md` |

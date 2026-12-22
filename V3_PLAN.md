@@ -1,9 +1,11 @@
 # v3 design backlog (before the next contract)
 
-Status 22 Dec 2026: draft contract `contracts/PQAccountV3.sol` implements items 1
-and 3 (deadline, explicit admin with zero admin allowed) with 7 Foundry tests
-(`test/PQAccountV3.t.sol`). It is NOT deployed and not wired into the CLI or
-web; items 2, 4, 5 remain design only.
+Status 22 Dec 2026: draft contracts implement items 1, 2 and 3.
+`contracts/PQAccountV3.sol` adds deadline + explicit admin (7 tests).
+`contracts/PQAccountTree.sol` adds a configurable-height Merkle tree of WOTS
+keys with leaf index tracking, pre-committed next root rotation and next-root
+commitment (6 tests). Neither is deployed or wired into the CLI/web; items 4
+(recovery) and 5 (gas study on deployed params) remain design only.
 
 v2 (`0x8a42e69FA0ED8D5f83E9AFA09da490C717630888`) is frozen and source verified.
 Any change below requires a new contract, new tests, new verification, and a new
@@ -16,7 +18,7 @@ external audit. Decide which items enter v3 before booking the audit.
    `keccak256(abi.encode(chainid, address(this), target, value, keccak256(data), nonce, newNextHash, deadline))`.
    Reject `block.timestamp > deadline`. Closes the "leaked signature stays valid
    forever" low finding from `CRYPTO_TRAINING_REVIEW.md`.
-2. **Multi-key tree (XMSS-style).** Commit a Merkle root of one-time keys
+2. **Multi-key tree (XMSS-style) (implemented draft in `PQAccountTree.sol`, test height 2 = 4 leaves; height 1..8 configurable).** Commit a Merkle root of one-time keys
    (for example 16 or 256 leaves) plus a pre-committed next root. Each execute
    reveals the used leaf index, its WOTS signature and the Merkle auth path,
    then increments an on-chain leaf counter. Reseed commits a new root. This

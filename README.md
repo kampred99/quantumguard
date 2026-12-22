@@ -85,10 +85,10 @@ python verify_account.py         # confirm local current+next keys == chain
 python qg.py execute --to 0x...  # authorise a call with a WOTS signature
 ```
 
-Contracts are covered by a Foundry suite (`forge test`, 30 tests, including a
-stateful action-sequence fuzz test, a gas budget test, and 7 tests for the
-v3 draft contract with deadline and explicit admin) and the Python tooling by
-30 unit tests
+Contracts are covered by a Foundry suite (`forge test`, 36 tests, including a
+stateful action-sequence fuzz test, a gas budget test, 7 tests for the v3
+draft account and 6 tests for the Merkle multi-key draft) and the Python
+tooling by 30 unit tests
 (`python -m unittest discover -s tests_py`). CI runs both, Slither static
 analysis, the web build, differential WOTS vectors, and Playwright e2e checks on
 every push.

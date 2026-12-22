@@ -11,7 +11,7 @@ Prepared 22 December 2026 for an independent review of QuantumGuard v2.
 | Deployed contract | `0x8a42e69FA0ED8D5f83E9AFA09da490C717630888` |
 | Network | QMS Testnet 2, chain 19480 |
 | Solidity | 0.8.26, optimizer enabled (runs 200), evmVersion cancun |
-| In scope | `contracts/PQAccount.sol`, `contracts/WOTSVerifier.sol` (v2; `PQAccountV3.sol` is a draft, not deployed), `qg.py`, `keystore.py`, `monitor.py`, `indexer.py`, `web/src/wots.js`, `web/src/main.js` |
+| In scope | `contracts/PQAccount.sol`, `contracts/WOTSVerifier.sol` (v2; `PQAccountV3.sol` and `PQAccountTree.sol` are drafts, not deployed), `qg.py`, `keystore.py`, `monitor.py`, `indexer.py`, `web/src/wots.js`, `web/src/main.js` |
 | Out of scope | QMS node/RPC/explorer, faucet, demo recording scripts |
 
 ## Build reproducibility
@@ -60,7 +60,7 @@ PY
 
 ## Test evidence
 
-- Foundry suite: 23 tests, all passing (`forge test`), including a stateful sequence fuzz test of mixed valid, junk, replay and lock attempts and a 2M gas budget test.
+- Foundry suite: 36 tests, all passing (`forge test`), including a stateful sequence fuzz test of mixed valid, junk, replay and lock attempts and a 2M gas budget test.
 - Coverage (`forge coverage --report summary`):
   - `PQAccount.sol`: 100% lines, 100% statements, 100% branches, 100% functions
   - `WOTSVerifier.sol`: 92.31% lines, 94.74% statements, 100% branches; the only uncovered helper is `packedLength()` (not used on-chain)
