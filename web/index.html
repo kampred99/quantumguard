@@ -292,6 +292,16 @@
         <div class="field"><label for="wallet-target">Execute target address</label><input id="wallet-target" type="text" spellcheck="false" value="0x000000000000000000000000000000000000dEaD" /></div>
         <div class="field"><label for="wallet-data">Call data (hex)</label><input id="wallet-data" type="text" spellcheck="false" value="0x" /></div>
         <div class="control-actions"><button class="btn" type="button" id="wallet-execute">Sign w=16 + proof and execute</button></div>
+        <div class="field-row">
+          <div class="field"><label for="wallet-rec-cur">Recovery current root (bytes32)</label><input id="wallet-rec-cur" type="text" spellcheck="false" /></div>
+          <div class="field"><label for="wallet-rec-next">Recovery next root (bytes32)</label><input id="wallet-rec-next" type="text" spellcheck="false" /></div>
+        </div>
+        <div class="control-actions">
+          <button class="btn" type="button" id="wallet-rec-propose">Propose recovery</button>
+          <button class="btn" type="button" id="wallet-rec-approve">Approve recovery</button>
+          <button class="btn" type="button" id="wallet-rec-execute">Execute recovery</button>
+          <button class="btn btn-quiet" type="button" id="wallet-lock">Lock account</button>
+        </div>
         <p class="status-line" id="wallet-status" role="status" aria-live="polite">Not connected yet.</p>
       </div>
     </section>

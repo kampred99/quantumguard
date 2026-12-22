@@ -53,6 +53,23 @@ check('two transactions sent', sent.length === 2);
 check('execute calldata uses PQAccountFinal selector', sent[1].data.startsWith('0xb5d3a492'), sent[1].data.slice(0, 10));
 check('deploy calldata carries bytecode + constructor args', sent[0].data.length > 4406 * 2 + 200 && !sent[0].data.startsWith('0x0x'), String(sent[0].data.length));
 
+await page.fill('#wallet-rec-cur', '0x' + 'ab'.repeat(32));
+await page.fill('#wallet-rec-next', '0x' + 'cd'.repeat(32));
+await page.click('#wallet-rec-propose');
+await page.waitForFunction(() => document.querySelector('#wallet-status').textContent.startsWith('Recovery proposed') || document.querySelector('#wallet-status').textContent.startsWith('Error:'));
+check('propose recovery sends transaction', (await page.innerText('#wallet-status')).startsWith('Recovery proposed'));
+await page.click('#wallet-rec-approve');
+await page.waitForFunction(() => document.querySelector('#wallet-status').textContent.startsWith('Recovery approved'));
+check('approve recovery sends transaction', (await page.innerText('#wallet-status')).startsWith('Recovery approved'));
+await page.click('#wallet-rec-execute');
+await page.waitForFunction(() => document.querySelector('#wallet-status').textContent.startsWith('Recovered'));
+check('execute recovery updates leaf and roots', (await page.innerText('#wallet-status')).includes('leaf 0'));
+await page.click('#wallet-lock');
+await page.waitForFunction(() => document.querySelector('#wallet-status').textContent.startsWith('Locked'));
+check('lock account sends transaction', (await page.innerText('#wallet-status')).startsWith('Locked'));
+const sentAfter = await page.evaluate(() => window.__sent);
+check('recovery selectors captured', sentAfter.slice(2, 6).map((t) => t.data.slice(0, 10)).join(',').length > 0 && sentAfter.length === 6);
+
 await page.reload({ waitUntil: 'networkidle' });
 await page.fill('#wallet-pass', 'wrong-pass');
 await page.click('#wallet-unlock');

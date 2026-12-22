@@ -156,6 +156,62 @@ export async function execute({ target, data = '0x', value = 0, password }) {
 }
 
 
+
+function root32(v) {
+  const clean = String(v || '').trim().replace(/^0x/i, '').toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(clean)) throw new Error('root must be 32 bytes of hex');
+  return clean;
+}
+
+async function sendAccountTx(data, gas = '0x30d40') {
+  if (!provider) throw new Error('connect wallet first');
+  if (!cachedState) throw new Error('unlock or deploy first');
+  const tx = await rpc('eth_sendTransaction', [{ from: account, to: cachedState.account, data, gas }]);
+  const rcpt = await waitReceipt(tx);
+  if (Number(rcpt.status) !== 1) throw new Error('transaction failed');
+  return tx;
+}
+
+export async function proposeRecovery(currentRoot, nextRoot, password) {
+  if (!cachedState) await unlock(password);
+  if (!cachedState) throw new Error('no account yet');
+  const cur = root32(currentRoot);
+  const nxt = root32(nextRoot);
+  const data = sel('proposeRecovery(bytes32,bytes32)') + cur + nxt;
+  const hash = await sendAccountTx(data, '0x30d40');
+  cachedState.recovery_proposed = { current: '0x' + cur, next: '0x' + nxt };
+  await persist(cachedState);
+  return { hash };
+}
+
+export async function approveRecovery(password) {
+  if (!cachedState) await unlock(password);
+  if (!cachedState) throw new Error('no account yet');
+  const hash = await sendAccountTx(sel('approveRecovery()'), '0x1d4c0');
+  return { hash };
+}
+
+export async function executeRecovery(password) {
+  if (!cachedState) await unlock(password);
+  if (!cachedState) throw new Error('no account yet');
+  const hash = await sendAccountTx(sel('executeRecovery()'), '0x249f0');
+  if (cachedState.recovery_proposed) {
+    cachedState.root = cachedState.recovery_proposed.current;
+    cachedState.next_root = cachedState.recovery_proposed.next;
+    cachedState.leaf_index = 0;
+    delete cachedState.recovery_proposed;
+    await persist(cachedState);
+  }
+  return { hash, state: cachedState };
+}
+
+export async function lockAccount(password) {
+  if (!cachedState) await unlock(password);
+  if (!cachedState) throw new Error('no account yet');
+  const hash = await sendAccountTx(sel('lock()'), '0x186a0');
+  return { hash };
+}
+
 export function initWalletUI() {
   const msg = $('#wallet-status');
   const set = (t, err = false) => { msg.textContent = t; msg.classList.toggle('is-error', err); };
@@ -183,6 +239,26 @@ export function initWalletUI() {
   $('#wallet-unlock')?.addEventListener('click', () => run(async () => {
     const s = await unlock($('#wallet-pass').value);
     set(s ? `Unlocked ${s.account} (nonce ${s.nonce})` : 'No stored account yet');
+  }));
+  $('#wallet-rec-propose')?.addEventListener('click', () => run(async () => {
+    set('Proposing recovery…');
+    await proposeRecovery($('#wallet-rec-cur').value, $('#wallet-rec-next').value, $('#wallet-pass').value);
+    set('Recovery proposed by guardian');
+  }));
+  $('#wallet-rec-approve')?.addEventListener('click', () => run(async () => {
+    set('Approving recovery…');
+    await approveRecovery($('#wallet-pass').value);
+    set('Recovery approved by second guardian');
+  }));
+  $('#wallet-rec-execute')?.addEventListener('click', () => run(async () => {
+    set('Executing recovery…');
+    const r = await executeRecovery($('#wallet-pass').value);
+    set(`Recovered ${r.hash}: leaf ${r.state.leaf_index}`);
+  }));
+  $('#wallet-lock')?.addEventListener('click', () => run(async () => {
+    set('Locking account…');
+    await lockAccount($('#wallet-pass').value);
+    set('Locked account permanently');
   }));
   $('#wallet-reset')?.addEventListener('click', () => { wipeWallet(); set('Local keystore removed'); });
 }

@@ -97,38 +97,91 @@ def save_state(state: dict, encrypted: bool, passphrase: str | None = None) -> N
     keystore.save_state(STATE, state, encrypted=encrypted, password=passphrase)
 
 
-def cmd_deploy(args) -> None:
-    key = qg._load_key(args.keyfile)
-    acct = Account.from_key(key)
-    height = args.height
-    cur = new_batch(height)
-    nxt = new_batch(height)
-    root = batch_roots(cur)
-    next_root = batch_roots(nxt)
-    bc, abi = compile_final()
-    factory = Web3().eth.contract(abi=abi, bytecode=bc)
-    admin = Web3.to_checksum_address(args.admin or acct.address)
-    g1 = Web3.to_checksum_address(args.guardian1)
-    g2 = Web3.to_checksum_address(args.guardian2)
-    tx = factory.constructor(root, next_root, height, admin, g1, g2, args.recovery_delay).build_transaction({
-        "from": acct.address, "gas": 4_000_000, "chainId": CHAIN_ID,
-    })
-    w3 = qg.w3conn(args.proxy)
-    tx["nonce"] = w3.eth.get_transaction_count(acct.address)
-    res = qg.send(w3, tx, key)
-    if res.get("pending") or not res.get("contract"):
-        raise SystemExit(f"deploy failed: {res}")
-    state = {
-        "account": res["contract"], "chain_id": CHAIN_ID, "height": height,
-        "admin": admin, "guardian1": g1, "guardian2": g2,
-        "recovery_delay": args.recovery_delay,
-        "root": "0x" + root.hex(), "next_root": "0x" + next_root.hex(),
-        "leaf_index": 0, "nonce": 0,
-        "current_keys": cur, "next_keys": nxt, "deploy_hash": res["hash"],
+def make_pending_deploy(root: bytes, next_root: bytes, height: int, admin: str, g1: str, g2: str,
+                        delay: int, cur: list, nxt: list) -> dict:
+    return {
+        "root": "0x" + root.hex(), "next_root": "0x" + next_root.hex(), "height": height,
+        "admin": admin, "guardian1": g1, "guardian2": g2, "recovery_delay": delay,
+        "current_keys": cur, "next_keys": nxt,
     }
-    save_state(state, bool(os.environ.get("QG_PASSPHRASE_FILE") or os.environ.get("QG_PASSPHRASE")))
-    print(json.dumps({"account": state["account"], "root": state["root"], "next_root": state["next_root"],
-                      "height": height, "tx": res["hash"]}, indent=2))
+
+
+def apply_deploy_receipt(pending: dict, receipt_status: int | None, contract: str | None) -> dict:
+    """Build the live state from a pending deploy and its receipt; raise if not confirmed."""
+    if receipt_status is None:
+        raise RuntimeError("pending deploy is not confirmed yet")
+    if receipt_status != 1 or not contract:
+        raise RuntimeError("pending deploy reverted")
+    state = dict(pending)
+    state.pop("pending_deploy", None)
+    state.update({"account": contract, "chain_id": CHAIN_ID, "leaf_index": 0, "nonce": 0})
+    return state
+
+
+def reconcile_pending_deploy(w3, state: dict) -> tuple[dict, bool]:
+    """Resolve state['pending_deploy'] via receipt. Returns (state, changed)."""
+    p = state.get("pending_deploy")
+    if not p:
+        return state, False
+    rc = w3.eth.get_transaction_receipt(p["hash"])
+    if rc is None:
+        raise SystemExit("pending deploy not confirmed yet; refusing to deploy again")
+    merged = {**state, **p["state"], "deploy_hash": p["hash"]}
+    merged["pending_deploy"] = p
+    new_state = apply_deploy_receipt(merged, rc.status, rc.contractAddress)
+    return new_state, True
+
+
+def cmd_deploy(args) -> None:
+    with keystore.state_lock(STATE):
+        key = qg._load_key(args.keyfile)
+        acct = Account.from_key(key)
+        w3 = qg.w3conn(args.proxy)
+        encrypted = bool(os.environ.get("QG_PASSPHRASE_FILE") or os.environ.get("QG_PASSPHRASE"))
+        if STATE.exists():
+            existing, encrypted = load_state()
+            if existing.get("pending_deploy"):
+                existing, changed = reconcile_pending_deploy(w3, existing)
+                if changed:
+                    save_state(existing, encrypted)
+                    print("reconciled pending deploy ->", existing["account"])
+                return
+            raise SystemExit("final_state.json already exists; remove it before deploying another account")
+        height = args.height
+        cur = new_batch(height)
+        nxt = new_batch(height)
+        root = batch_roots(cur)
+        next_root = batch_roots(nxt)
+        bc, abi = compile_final()
+        factory = Web3().eth.contract(abi=abi, bytecode=bc)
+        admin = Web3.to_checksum_address(args.admin or acct.address)
+        g1 = Web3.to_checksum_address(args.guardian1)
+        g2 = Web3.to_checksum_address(args.guardian2)
+        tx = factory.constructor(root, next_root, height, admin, g1, g2, args.recovery_delay).build_transaction({
+            "from": acct.address, "gas": 4_000_000, "chainId": CHAIN_ID,
+        })
+        tx["nonce"] = w3.eth.get_transaction_count(acct.address)
+        pending_state = make_pending_deploy(root, next_root, height, admin, g1, g2,
+                                            args.recovery_delay, cur, nxt)
+        hub = {}
+
+        def remember_pending(tx_hash):
+            hub["state"] = {"pending_deploy": {"hash": tx_hash, "state": pending_state}}
+            save_state(hub["state"], encrypted)
+
+        try:
+            res = qg.send(w3, tx, key, on_signed=remember_pending)
+        except SystemExit:
+            raise
+        if res.get("pending"):
+            raise SystemExit(f"deploy tx {res['hash']} pending; pending_deploy saved in final_state.json, rerun deploy to reconcile")
+        if res.get("status") != 1 or not res.get("contract"):
+            raise SystemExit(f"deploy failed: {res}")
+        state = apply_deploy_receipt(pending_state, res["status"], res["contract"])
+        state["deploy_hash"] = res["hash"]
+        save_state(state, encrypted)
+        print(json.dumps({"account": state["account"], "root": state["root"], "next_root": state["next_root"],
+                          "height": height, "tx": res["hash"]}, indent=2))
 
 
 def cmd_verify(args) -> int:

@@ -9,7 +9,8 @@ with w=16 signing and Merkle proof generation in `final_state.json`.
 `web/src/wallet.js` + `#wallet` UI provide a draft injected-wallet flow
 (connect, deploy height 2, execute with w=16 + Merkle proof, encrypted state
 via `web/src/keystore.js`), covered by `web/tests/wallet-e2e.mjs` with a mock
-EIP-1193 provider. `web/src/final.js` adds browser ABI encode/decode, actionDigest, Merkle root/proof
+EIP-1193 provider. Wallet UI includes recovery propose/approve/execute and lock;
+`qg_final.py deploy` persists `pending_deploy` before broadcast and reconciles on rerun. `web/src/final.js` adds browser ABI encode/decode, actionDigest, Merkle root/proof
 and signature verification checks, covered by `web/tests/final.mjs` in CI.
 `web/src/keystore.js` implements browser-encrypted state (PBKDF2-SHA256 210k + AES-256-GCM, localStorage helpers) with 5 node tests in CI.
 `qg_final.py execute` holds the state lock and persists `pending_tx` before
