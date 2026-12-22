@@ -8,6 +8,7 @@ draft to a CLI (deploy, verify, execute, recover-propose/approve/execute, lock)
 with w=16 signing and Merkle proof generation in `final_state.json`.
 `web/src/final.js` adds browser ABI encode/decode, actionDigest, Merkle root/proof
 and signature verification checks, covered by `web/tests/final.mjs` in CI.
+`web/src/keystore.js` implements browser-encrypted state (PBKDF2-SHA256 210k + AES-256-GCM, localStorage helpers) with 5 node tests in CI.
 `qg_final.py execute` holds the state lock and persists `pending_tx` before
 broadcast, matching the live v2 signer safety. Leaf definition is `keccak256(raw publicKey bytes)` in both Python and JS
 (matching the Solidity contract).
