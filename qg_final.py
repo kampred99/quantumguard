@@ -17,6 +17,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -36,6 +38,11 @@ W16_LEN = 67
 
 
 def compile_final() -> tuple[str, list]:
+    forge = shutil.which("forge") or str(Path.home() / ".foundry/bin/forge")
+    if Path(forge).exists():
+        subprocess.run([forge, "build", "--silent"], cwd=ROOT, check=True, capture_output=True)
+        art = json.loads((ROOT / "out" / "PQAccountFinal.sol" / "PQAccountFinal.json").read_text())
+        return "0x" + art["bytecode"]["object"], art["abi"]
     solcx.set_solc_version("0.8.26")
     files = ["WOTS16Verifier.sol", "PQAccountFinal.sol"]
     src = {f: (ROOT / "contracts" / f).read_text() for f in files}
