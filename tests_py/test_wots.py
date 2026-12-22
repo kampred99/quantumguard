@@ -66,3 +66,23 @@ class WOTSTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WOTS16Tests(unittest.TestCase):
+    def test_w16_sign_verify_and_tamper(self):
+        key = qg.w16_keygen(bytes.fromhex("22" * 32))
+        digest = qg.keccak(b"w16 test digest")
+        sig = qg.w16_sign(key, digest)
+        self.assertEqual(len(sig), 67 * 32)
+        pub = bytes.fromhex(key["public"])
+        self.assertTrue(qg.w16_verify(pub, digest, sig))
+        bad = bytearray(sig)
+        bad[5] ^= 1
+        self.assertFalse(qg.w16_verify(pub, digest, bytes(bad)))
+        self.assertFalse(qg.w16_verify(pub, qg.keccak(b"other"), sig))
+
+    def test_w16_digits_shape(self):
+        d = qg.w16_digits(b"\xff" * 32)
+        self.assertEqual(len(d), 67)
+        self.assertTrue(all(0 <= x <= 15 for x in d))
+        self.assertEqual(d[-3:], [0, 0, 0])

@@ -88,7 +88,7 @@ python qg.py execute --to 0x...  # authorise a call with a WOTS signature
 Contracts are covered by a Foundry suite (`forge test`, 46 tests, including a
 stateful action-sequence fuzz test, a gas budget test, 11 tests for the v3
 draft account and 6 tests for the Merkle multi-key draft) and the Python
-tooling by 30 unit tests
+tooling by 32 unit tests
 (`python -m unittest discover -s tests_py`). CI runs both, Slither static
 analysis, the web build, differential WOTS vectors, and Playwright e2e checks on
 every push.

@@ -116,6 +116,50 @@ def verify(public: bytes, digest: bytes, signature: bytes) -> bool:
     return True
 
 
+
+# ------------------------------------------------- w=16 reference signer
+W16_LEN = 67
+W16_MAX = 15
+
+
+def w16_digits(digest: bytes) -> list[int]:
+    d = []
+    csum = 0
+    for b in digest[:32]:
+        hi, lo = b >> 4, b & 0x0F
+        d.extend([hi, lo])
+        csum += (15 - hi) + (15 - lo)
+    d.extend([(csum >> 8) & 0xFF, (csum >> 4) & 0x0F, csum & 0x0F])
+    return d
+
+
+def w16_keygen(seed: bytes | None = None) -> dict:
+    seed = seed or secrets.token_bytes(N)
+    priv = [keccak(seed + bytes([i])) for i in range(W16_LEN)]
+    pub = [chain(priv[i], i, W16_MAX) for i in range(W16_LEN)]
+    pub_bytes = b"".join(pub)
+    return {
+        "seed": seed.hex(),
+        "private": [p.hex() for p in priv],
+        "public": pub_bytes.hex(),
+        "public_hash": keccak(pub_bytes).hex(),
+    }
+
+
+def w16_sign(key: dict, digest: bytes) -> bytes:
+    priv = [bytes.fromhex(p) for p in key["private"]]
+    d = w16_digits(digest)
+    return b"".join(chain(priv[i], i, d[i]) for i in range(W16_LEN))
+
+
+def w16_verify(public: bytes, digest: bytes, signature: bytes) -> bool:
+    d = w16_digits(digest)
+    for i in range(W16_LEN):
+        v = signature[i * N:(i + 1) * N]
+        if chain(v, i, W16_MAX - d[i]) != public[i * N:(i + 1) * N]:
+            return False
+    return True
+
 # ---------------------------------------------------------------------- abi
 ABI = [
     {
