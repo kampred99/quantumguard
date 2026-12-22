@@ -11,7 +11,7 @@ Prepared 22 December 2026 for an independent review of QuantumGuard v2.
 | Deployed contract | `0x8a42e69FA0ED8D5f83E9AFA09da490C717630888` |
 | Network | QMS Testnet 2, chain 19480 |
 | Solidity | 0.8.26, optimizer enabled (runs 200), evmVersion cancun |
-| In scope | `contracts/PQAccount.sol`, `contracts/WOTSVerifier.sol`, `qg.py`, `keystore.py`, `monitor.py`, `indexer.py`, `web/src/wots.js`, `web/src/main.js` |
+| In scope | `contracts/PQAccount.sol`, `contracts/WOTSVerifier.sol` (v2; `PQAccountV3.sol` is a draft, not deployed), `qg.py`, `keystore.py`, `monitor.py`, `indexer.py`, `web/src/wots.js`, `web/src/main.js` |
 | Out of scope | QMS node/RPC/explorer, faucet, demo recording scripts |
 
 ## Build reproducibility

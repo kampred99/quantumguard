@@ -1,12 +1,17 @@
 # v3 design backlog (before the next contract)
 
+Status 22 Dec 2026: draft contract `contracts/PQAccountV3.sol` implements items 1
+and 3 (deadline, explicit admin with zero admin allowed) with 7 Foundry tests
+(`test/PQAccountV3.t.sol`). It is NOT deployed and not wired into the CLI or
+web; items 2, 4, 5 remain design only.
+
 v2 (`0x8a42e69FA0ED8D5f83E9AFA09da490C717630888`) is frozen and source verified.
 Any change below requires a new contract, new tests, new verification, and a new
 external audit. Decide which items enter v3 before booking the audit.
 
 ## Contract changes
 
-1. **Deadline in `actionDigest`.** Add `uint256 deadline` and
+1. **Deadline in `actionDigest` (implemented in draft `PQAccountV3.sol`).** Add `uint256 deadline` and
    `error Expired()`. The digest becomes
    `keccak256(abi.encode(chainid, address(this), target, value, keccak256(data), nonce, newNextHash, deadline))`.
    Reject `block.timestamp > deadline`. Closes the "leaked signature stays valid
@@ -17,7 +22,7 @@ external audit. Decide which items enter v3 before booking the audit.
    then increments an on-chain leaf counter. Reseed commits a new root. This
    replaces key material every 16 or 256 actions instead of every action and
    cuts the number of rotation transactions.
-3. **Admin model.** Constructor takes an explicit `admin`; allow `admin = 0`
+3. **Admin model (implemented in draft `PQAccountV3.sol`: immutable admin argument, zero allowed).** Constructor takes an explicit `admin`; allow `admin = 0`
    (no freeze) or a multisig/timelock address. Current v2 deployer is a single
    EOA with irreversible `lock()`.
 4. **Recovery (optional).** Guardian quorum or timelock can rotate to a new
