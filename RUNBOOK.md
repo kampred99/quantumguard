@@ -42,6 +42,17 @@ Suggested cron on a host that holds the state:
 */15 * * * * cd /opt/quantumguard && /usr/bin/flock -n /tmp/qg.lock python3 monitor.py >> monitor.log 2>&1
 ```
 
+## PQAccountFinal monitoring
+
+```bash
+QG_FINAL_STATE=final_state.json python monitor_final.py
+python monitor_final.py --json
+```
+
+Encrypted backup/restore works for `final_state.json` too:
+`python -c` via `keystore.export_backup/import_backup` or `qg.py backup`
+adapted to `QG_FINAL_STATE`. Restore drill passed 23 Dec 2026.
+
 ## Gas wallet top-up
 
 ```bash

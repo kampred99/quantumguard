@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Health check for a deployed PQAccountFinal (v3) account.
+
+Checks: RPC, code, currentRoot/nextRoot/leafIndex/nonce vs final_state.json,
+locked, unreconciled pending_deploy/pending_tx, pending recovery, admin balance.
+Exit 0 healthy, 1 alert, 2 error. QG_FINAL_STATE / QG_PASSPHRASE_FILE supported.
+"""
+from __future__ import annotations
+import argparse, json, os, sys, time, urllib.request
+from pathlib import Path
+from web3 import Web3
+
+ROOT = Path(__file__).parent
+sys.path.insert(0, str(ROOT))
+import keystore, qg, qg_final
+
+ABI = [
+ {"name":"currentRoot","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"bytes32"}]},
+ {"name":"nextRoot","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"bytes32"}]},
+ {"name":"leafIndex","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"uint256"}]},
+ {"name":"nonce","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"uint256"}]},
+ {"name":"locked","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"bool"}]},
+ {"name":"admin","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"address"}]},
+ {"name":"recoveryProposedAt","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"uint256"}]},
+]
+
+def norm(h): return str(h).lower().replace("0x","")
+
+def check(state_path, min_balance):
+    report={"timestamp":int(time.time()),"alerts":[],"checks":{}}
+    try:
+        state,_=keystore.load_state(state_path)
+    except Exception as e:
+        report["checks"]["state"]=f"error: {e}"; return report,2
+    report["account"]=state["account"]
+    if state.get("pending_deploy"): report["alerts"].append("unreconciled pending_deploy")
+    if state.get("pending_tx"): report["alerts"].append("unreconciled pending_tx")
+    try:
+        w3=qg.w3conn(None)
+        report["block"]=w3.eth.block_number
+        acc=Web3.to_checksum_address(state["account"])
+        if len(w3.eth.get_code(acc))==0:
+            report["alerts"].append("no code at account address"); return report,1
+        c=w3.eth.contract(address=acc,abi=ABI)
+        cur=c.functions.currentRoot().call().hex(); nxt=c.functions.nextRoot().call().hex()
+        leaf=c.functions.leafIndex().call(); nonce=c.functions.nonce().call()
+        locked=c.functions.locked().call(); admin=c.functions.admin().call()
+        rec=c.functions.recoveryProposedAt().call()
+        report.update({"leaf_index":leaf,"nonce":nonce,"locked":locked,"admin":admin,"recovery_proposed_at":rec})
+        report["checks"]["current_root"]=norm(cur)==norm(state["root"])
+        report["checks"]["next_root"]=norm(nxt)==norm(state["next_root"])
+        report["checks"]["leaf_index"]=leaf==state["leaf_index"]
+        report["checks"]["nonce"]=nonce==state["nonce"]
+        if not report["checks"]["current_root"]: report["alerts"].append("currentRoot mismatch")
+        if not report["checks"]["next_root"]: report["alerts"].append("nextRoot mismatch")
+        if leaf!=state["leaf_index"]: report["alerts"].append("leafIndex mismatch")
+        if nonce!=state["nonce"]: report["alerts"].append("nonce mismatch")
+        if locked: report["alerts"].append("account locked")
+        if rec: report["alerts"].append("recovery proposal pending")
+        bal=w3.eth.get_balance(acc)/1e18
+        abal=w3.eth.get_balance(Web3.to_checksum_address(admin))/1e18
+        report["account_balance_qms"]=bal; report["admin_balance_qms"]=abal
+        if abal<min_balance: report["alerts"].append(f"admin gas balance {abal:.4f} below {min_balance}")
+    except Exception as e:
+        report["checks"]["rpc"]=f"error: {e}"; return report,2
+    return report,(1 if report["alerts"] else 0)
+
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--state", default=os.environ.get("QG_FINAL_STATE", str(ROOT/"final_state.json")))
+    ap.add_argument("--min-balance", type=float, default=0.5)
+    ap.add_argument("--json", action="store_true")
+    args=ap.parse_args()
+    rep,code=check(args.state,args.min_balance)
+    if args.json: print(json.dumps(rep,indent=2))
+    else:
+        label = {0: "OK", 1: "ALERT", 2: "ERROR"}[code]
+        print(f"[{label}] account={rep.get('account')} nonce={rep.get('nonce')} leaf={rep.get('leaf_index')} block={rep.get('block')}")
+        for a in rep["alerts"]: print("  alert:",a)
+    return code
+if __name__=="__main__": sys.exit(main())

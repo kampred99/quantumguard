@@ -197,7 +197,9 @@ def import_backup(src: str | Path, dest: str | Path, password: str | None = None
     if dest.exists() and not force:
         raise SystemExit(f"{dest} already exists; pass --force to overwrite")
     state, encrypted = load_state(src, password)
-    if not state.get("current") or not state.get("next"):
+    is_v2 = bool(state.get("current") and state.get("next"))
+    is_final = bool(state.get("current_keys") and state.get("next_keys"))
+    if not (is_v2 or is_final):
         raise SystemExit("backup does not look like a QuantumGuard state file")
     # Backups are re-saved with the local passphrase when one is configured.
     encrypt = bool(password or os.environ.get("QG_PASSPHRASE") or os.environ.get("QG_PASSPHRASE_FILE"))

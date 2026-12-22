@@ -128,7 +128,9 @@ gas from the relayer key, simulates with `eth_call`, validates payload lengths,
 targets only the configured account, applies a rate limit and optional API key.
 It never sees the owner's WOTS secret.
 
-`python monitor.py` checks RPC, contract code, both key hashes, lock state,
+`python monitor_final.py` checks the live `PQAccountFinal` `final_state.json`
+(roots, leaf index, nonce, lock, pending deploy/tx, recovery proposal, admin
+gas balance; exits 0/1/2). `python monitor.py` checks RPC, contract code, both key hashes, lock state,
 pending transactions, and gas wallet balance. It exits 0 when healthy, 1 on
 alert, 2 on error, and can POST alerts to `QMS_ALERT_WEBHOOK`.
 
