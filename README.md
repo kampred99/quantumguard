@@ -47,7 +47,7 @@ verification.json    # compiler settings used by QMSScan
 |---|---|---|
 | Deploy (verified, 189273) | `dfcd83a196482cea…` | 1,070,983 |
 | Execute leaf 0 (189274) | `c156d8e4fae7c986…` | 383,402 |
-| Execute leaf 7 (189353) | `31021dcc9c49eff7…` | 327,701 |
+| Execute leaf 1 (189353) | `31021dcc9c49eff7…` | 327,701 |
 | Execute leaf 15 / root rotation (189380) | `3b692c0db6cdf869…` | 343,325 |
 
 Account `nonce()` advances and `currentKeyHash()` changes after every execute:

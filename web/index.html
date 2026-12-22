@@ -18,10 +18,12 @@
     <div class="sheet header-inner">
       <a class="wordmark" href="#top">QuantumGuard</a>
       <nav aria-label="Sections">
-        <a href="#live">Live account</a>
-        <a href="#try">Signer</a>
-        <a href="#verify">Verify a tx</a>
-        <a href="#wallet">Wallet</a>
+        <a href="#live">Live</a>
+        <a href="#verify">Verify tx</a>
+        <a href="#how">Learn WOTS</a>
+        <a href="#try">Practice signer</a>
+        <a href="#wallet">Draft wallet</a>
+        <a href="#security">Security</a>
         <a href="#limits">Limits</a>
         <a href="https://github.com/kampred99/quantumguard" rel="noopener">Source</a>
       </nav>
@@ -31,7 +33,7 @@
   <main id="main">
     <section class="sheet hero" id="top">
       <div class="hero-copy">
-        <p class="meta">QMS Testnet 2 · chain 19480</p>
+        <p class="meta">PQAccountFinal (v3 draft) · QMS Testnet 2 · chain 19480 · draft, not externally audited</p>
         <h1>A post-quantum account you can read on-chain.</h1>
         <p class="lede">
           QuantumGuard is a WOTS account on QMS Testnet 2. One hash-based key
@@ -120,7 +122,7 @@
                 <span class="ledger-gas">1,907,890 gas</span>
               </div>
               <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0x31021dcc9c49eff7ce8ea6840e111cd5695fe4df5f2bbb8dc32a3973146404c9" rel="noopener">0x31021dcc…6404c9</a>
-              <p class="ledger-note">Block 189,274. Nonce 0 to 1. Empty call to 0x…dEaD.</p>
+              <p class="ledger-note">Block 189,274. Leaf 0 to 1, nonce 0 to 1.</p>
             </li>
             <li>
               <div class="ledger-top">
@@ -128,7 +130,7 @@
                 <span class="ledger-gas">327,701 gas</span>
               </div>
               <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0x3b692c0db6cdf869e6c37c6857fab68066260e906944b964b4e30debdb0af705" rel="noopener">0x3b692c0d…0af705</a>
-              <p class="ledger-note">Block 189,353. Nonce 1 to 2. Empty call to 0x…dEaD.</p>
+              <p class="ledger-note">Block 189,353. Leaf 1 to 2, nonce 1 to 2.</p>
             </li>
             <li>
               <div class="ledger-top">
@@ -136,7 +138,7 @@
                 <span class="ledger-gas">343,325 gas</span>
               </div>
               <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0xc156d8e4fae7c9861812b7976371905841045d2a84da49389fa09912ee484e8a" rel="noopener">0xc156d8e4…484e8a</a>
-              <p class="ledger-note">Block 189,380. Nonce 2 to 3. Recorded for the demo video.</p>
+              <p class="ledger-note">Block 189,380. Leaf 15 rotated the root; nonce 15 to 16.</p>
             </li>
           </ol>
         </div>
@@ -244,11 +246,10 @@
       <div class="section-head">
         <h2 id="verify-title">Verify a transaction from the chain</h2>
         <p class="section-intro">
-          Paste an <span class="mono-inline">execute</span> transaction hash.
-          The browser fetches its calldata, rebuilds the digest with the
-          contract's rule, checks the signature against the public key carried
-          in the calldata, and compares the digest with
-          <span class="mono-inline">actionDigest()</span> on the contract.
+          Paste a <span class="mono-inline">PQAccountFinal</span> execute transaction hash.
+          The browser fetches calldata, rebuilds the digest, checks the w=16
+          signature against the public key in the calldata, and verifies the
+          Merkle proof against the contract's <span class="mono-inline">currentRoot()</span>.
         </p>
       </div>
 
@@ -275,8 +276,8 @@
 
     <section class="sheet section" id="wallet" aria-labelledby="wallet-title">
       <div class="section-head">
-        <h2 id="wallet-title">Draft wallet for PQAccountFinal</h2>
-        <p class="section-intro">Local testnet wallet using the consolidated draft contract (w=16, Merkle tree, deadline, recovery). State is encrypted in this browser with your password. Draft only: not audited, separate from the live v2 account.</p>
+        <h2 id="wallet-title">Experimental draft wallet</h2>
+        <p class="section-intro"><strong>Testnet only, draft, not audited.</strong> This wallet controls a separate PQAccountFinal draft account (w=16, Merkle tree, deadline, guardian recovery). State is encrypted in this browser with your password. It does not control the deployed demo account above and stores no custody keys on a server.</p>
       </div>
       <div class="panel controls">
         <div class="control-actions">
@@ -304,6 +305,25 @@
           <button class="btn btn-quiet" type="button" id="wallet-lock">Lock account</button>
         </div>
         <p class="status-line" id="wallet-status" role="status" aria-live="polite">Not connected yet.</p>
+      </div>
+    </section>
+
+    <section class="sheet section" id="security" aria-labelledby="security-title">
+      <div class="section-head">
+        <h2 id="security-title">Security and reports</h2>
+        <p class="section-intro">Draft review artefacts. No third-party audit has been completed yet; do not treat the contract as production-ready.</p>
+      </div>
+      <div class="notes-grid">
+        <div>
+          <p><a href="https://github.com/kampred99/quantumguard/blob/main/AUDIT.md" rel="noopener">Audit readiness package</a> — scope, invariants, coverage, reviewer questions.</p>
+          <p><a href="https://github.com/kampred99/quantumguard/blob/main/BUG_BOUNTY.md" rel="noopener">Internal bug bounty findings</a> — recovery stale approval, ERC-4337 callData, script audit fixes.</p>
+          <p><a href="https://github.com/kampred99/quantumguard/blob/main/CRITICAL_FINDINGS.md" rel="noopener">v1 critical findings</a> — seed on-chain and unsigned next key, with proofs.</p>
+        </div>
+        <div>
+          <p><a href="https://github.com/kampred99/quantumguard/blob/main/THREAT_MODEL.md" rel="noopener">Threat model</a> and <a href="https://github.com/kampred99/quantumguard/blob/main/SECURITY.md" rel="noopener">disclosure policy</a>.</p>
+          <p><a href="https://github.com/kampred99/quantumguard/blob/main/GAS_STUDY.md" rel="noopener">Gas study</a> — w=8 vs w=16 measured verification gas.</p>
+          <p><a href="https://github.com/kampred99/quantumguard/blob/main/FORMAL_VERIFICATION.md" rel="noopener">Formal verification</a> — Halmos proofs for digit and checksum properties.</p>
+        </div>
       </div>
     </section>
 
@@ -335,12 +355,9 @@
             account permanently with <span class="mono-inline">lock()</span>;
             it cannot move funds or undo the freeze.
           </p>
-          <h3>Version 2</h3>
+          <h3>Version 3 draft</h3>
           <p>
-            Deployed 18 December 2026. It fixes two critical flaws from the
-            first build: the signing seed was stored on-chain, and the next-key
-            commitment sat outside the signed digest. The report with proofs
-            and patches is
+            Live contract: <span class="mono-inline">PQAccountFinal</span> (w=16 WOTS, height-4 Merkle tree, deadline, explicit admin, 2-guardian recovery). Not externally audited. The earlier v2 fixes and proofs are in
             <a href="https://github.com/kampred99/quantumguard/blob/main/CRITICAL_FINDINGS.md" rel="noopener">CRITICAL_FINDINGS.md</a>.
           </p>
         </div>
@@ -355,7 +372,7 @@
       <nav aria-label="Project links">
         <a href="https://github.com/kampred99/quantumguard" rel="noopener">Repository</a>
         <a href="https://testnet.qmsscan.io/address/0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f" rel="noopener">Contract on QMSScan</a>
-        <a href="https://github.com/kampred99/quantumguard/blob/main/demo/video/quantumguard-demo.mp4" rel="noopener">Demo video</a>
+        <a href="https://github.com/kampred99/quantumguard/blob/main/demo/video/quantumguard-demo.mp4" rel="noopener">Demo video (v2 legacy)</a>
         <a href="https://github.com/kampred99/quantumguard/blob/main/CRITICAL_FINDINGS.md" rel="noopener">Security report</a>
       </nav>
     </div>
