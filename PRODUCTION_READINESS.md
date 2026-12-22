@@ -10,7 +10,7 @@ repository from what still blocks mainnet use.
 | Contract tests | 21 Foundry tests, 96.67% line coverage (PQAccount 100%): rotation, replay, wrong nonce/key, tampered signature, swapped `newNextHash`, zero keys, reverting target rollback, reentrancy, lock, receive, digest binding fuzz, checksum fuzz | `test/PQAccount.t.sol`, `forge test`, `forge coverage` |
 | Static analysis | Slither 0.11.6 clean under documented exclusions; 7 original findings dispositioned | `slither.config.json`, `AUDIT.md` |
 | Audit package | Scope, invariants, bytecode match proof, reviewer questions | `AUDIT.md` |
-| CI | Contracts (test + Slither), Python (selftest + 18 unit tests), and web build on every push; manual web deploy workflow | `.github/workflows/ci.yml`, `.github/workflows/deploy-web.yml` |
+| CI | Contracts (test + Slither), Python (selftest + 27 unit tests), web build, differential WOTS vectors, Playwright e2e on every push; manual web deploy workflow | `.github/workflows/ci.yml`, `.github/workflows/deploy-web.yml` |
 | Key storage | Encrypted state envelope (scrypt N=32768 + AES-256-GCM), atomic 0600 writes, encrypted backup/export, restore drill, exclusive file lock against concurrent signers; operator state encrypted live with passphrase file at `~/.secrets/quantumguard_state_passphrase` | `keystore.py`, `qg.py`, `tests_py/test_keystore.py` |
 | Signer safety | Pre-signing chain checks (`currentKeyHash`, `nextKeyHash`, `locked`), `eth_call` simulation before broadcast, pending tx persisted before broadcast and reconciled after, reverted-broadcast lockout, duplicate-sign refusal | `qg.py`, `demo/record.py`, `verify_account.py`, `CRYPTO_TRAINING_REVIEW.md` |
 | Attack regression | Critical flaws from v1 have code-level regression tests | `test/PQAccount.t.sol` (`testSwappedNextHashReverts`, `testBadSignatureReverts`) |
@@ -29,7 +29,7 @@ repository from what still blocks mainnet use.
 | P0 | Independent security audit of v2 bytecode | Self-review is not sufficient for a contract holding funds |
 | P0 | Formal verification or property-based audit of WOTS checksum and digest | Removes trust in the implementation |
 | P0 | Multisig or burned deployer key | Current deployer is a single EOA with permanent freeze power |
-| P0 | Encrypted state in active use plus offline backup test | Plaintext state on an operator laptop is not acceptable for real funds |
+| P0 | Verified offline copy of the encrypted backup | State is encrypted at rest; the restore drill passed, but no offline copy has been tested yet |
 | P0 | Recovery plan (guardian or timelock) or explicit irreversible-account notice | Lost state locks funds forever |
 | P0 | Mainnet deployment only after QMS mainnet is live and stable | Testnet state can be reset |
 | P1 | Multi-key tree (XMSS-style) or batched keys | One key rotation per transaction is heavy for daily use |

@@ -66,7 +66,9 @@ PY
   - `WOTSVerifier.sol`: 92.31% lines, 94.74% statements, 100% branches; the only uncovered helper is `packedLength()` (not used on-chain)
   - Total: 96.67% lines, 97.37% statements, 100% branches
 - Property/fuzz tests: digest field binding (128 runs), checksum digits (128 runs).
-- Python tests: 18 unit tests across keystore, WOTS, RPC failover, indexer.
+- Python tests: 27 unit tests across keystore, locks, WOTS, RPC failover, indexer, relayer validation.
+- Differential vectors: Python-generated signatures checked by the JS signer (`web/tests/vectors.mjs`).
+- E2E: Playwright checks live chain read, tx verification, browser signer, error state, keyboard, and mobile overflow.
 - Live regression: web verifier checks tx `0xfac656a0…` against `actionDigest()` on-chain; `verify_account.py` and `monitor.py` both pass at nonce 3.
 
 ## Static analysis (Slither 0.11.6)
