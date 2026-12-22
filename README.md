@@ -151,6 +151,7 @@ try each endpoint in order.
 - `BUG_BOUNTY.md`: internal bounty findings and fixes
 - `CRYPTO_TRAINING_REVIEW.md`: storage viewer run and signature checklist review
 - `GAS_STUDY.md`: measured w=8 vs w=16 verification gas
+- `FORMAL_VERIFICATION.md`: Halmos symbolic proofs for w=8/w=16 digit checksums
 - `web/src/final.js`: browser ABI + Merkle + w16 verification for `PQAccountFinal`
 - `V3_PLAN.md`: deadline, multi-key tree, admin model, recovery backlog (`contracts/PQAccountV3.sol` is a tested draft, not deployed)
 

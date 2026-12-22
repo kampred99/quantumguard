@@ -12,7 +12,9 @@ via `web/src/keystore.js`), covered by `web/tests/wallet-e2e.mjs` with a mock
 EIP-1193 provider. Wallet UI includes recovery propose/approve/execute and lock;
 `qg_final.py deploy` persists `pending_deploy` before broadcast and reconciles on rerun.
 `tests_e2e/anvil_e2e.py` (CI job `anvil-e2e`) deploys, executes all 4 leaves,
-rotates root, and runs guardian recovery on local Anvil chain 19480. `web/src/final.js` adds browser ABI encode/decode, actionDigest, Merkle root/proof
+rotates root, and runs guardian recovery on local Anvil chain 19480.
+Halmos formal tests in `test/WOTS16Formal.t.sol` prove w=8/w=16 digit and
+checksum properties symbolically (`FORMAL_VERIFICATION.md`), wired into CI. `web/src/final.js` adds browser ABI encode/decode, actionDigest, Merkle root/proof
 and signature verification checks, covered by `web/tests/final.mjs` in CI.
 `web/src/keystore.js` implements browser-encrypted state (PBKDF2-SHA256 210k + AES-256-GCM, localStorage helpers) with 5 node tests in CI.
 `qg_final.py execute` holds the state lock and persists `pending_tx` before

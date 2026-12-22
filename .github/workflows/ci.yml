@@ -19,6 +19,8 @@ jobs:
       - run: pip install slither-analyzer
       - run: forge test -vv
       - run: slither . --config-file slither.config.json
+      - run: pip install halmos
+      - run: halmos --contract WOTSDigitsFormal --loop 160
 
   python:
     runs-on: ubuntu-latest
