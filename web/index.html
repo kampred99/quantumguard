@@ -21,6 +21,7 @@
         <a href="#live">Live account</a>
         <a href="#try">Signer</a>
         <a href="#verify">Verify a tx</a>
+        <a href="#wallet">Wallet</a>
         <a href="#limits">Limits</a>
         <a href="https://github.com/kampred99/quantumguard" rel="noopener">Source</a>
       </nav>
@@ -269,6 +270,30 @@
         <div><dt>Digest matches the contract</dt><dd id="v-match">…</dd></div>
         <div><dt>Signature check</dt><dd id="v-valid">…</dd></div>
       </dl>
+    </section>
+
+    <section class="sheet section" id="wallet" aria-labelledby="wallet-title">
+      <div class="section-head">
+        <h2 id="wallet-title">Draft wallet for PQAccountFinal</h2>
+        <p class="section-intro">Local testnet wallet using the consolidated draft contract (w=16, Merkle tree, deadline, recovery). State is encrypted in this browser with your password. Draft only: not audited, separate from the live v2 account.</p>
+      </div>
+      <div class="panel controls">
+        <div class="control-actions">
+          <button class="btn btn-primary" type="button" id="wallet-connect">Connect injected wallet</button>
+          <button class="btn" type="button" id="wallet-unlock">Unlock local state</button>
+          <button class="btn btn-quiet" type="button" id="wallet-reset">Remove local state</button>
+        </div>
+        <div class="field"><label for="wallet-pass">Keystore password</label><input id="wallet-pass" type="password" autocomplete="new-password" /></div>
+        <div class="field-row">
+          <div class="field"><label for="wallet-g1">Guardian 1 address</label><input id="wallet-g1" type="text" spellcheck="false" /></div>
+          <div class="field"><label for="wallet-g2">Guardian 2 address</label><input id="wallet-g2" type="text" spellcheck="false" /></div>
+        </div>
+        <div class="control-actions"><button class="btn btn-primary" type="button" id="wallet-deploy">Create draft account (height 2)</button></div>
+        <div class="field"><label for="wallet-target">Execute target address</label><input id="wallet-target" type="text" spellcheck="false" value="0x000000000000000000000000000000000000dEaD" /></div>
+        <div class="field"><label for="wallet-data">Call data (hex)</label><input id="wallet-data" type="text" spellcheck="false" value="0x" /></div>
+        <div class="control-actions"><button class="btn" type="button" id="wallet-execute">Sign w=16 + proof and execute</button></div>
+        <p class="status-line" id="wallet-status" role="status" aria-live="polite">Not connected yet.</p>
+      </div>
     </section>
 
     <section class="sheet section notes" id="limits" aria-labelledby="limits-title">

@@ -1,3 +1,4 @@
+import { initWalletUI } from './wallet.js';
 import {
   ACCOUNT,
   CHAIN_ID,
@@ -449,6 +450,7 @@ function init() {
   $('#signer-form').addEventListener('submit', signCurrentDigest);
   $('#verify-form').addEventListener('submit', verifyTransaction);
   loadLive();
+  initWalletUI();
 }
 
 init();

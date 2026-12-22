@@ -45,6 +45,7 @@ def compile_final() -> tuple[str, list]:
         "settings": {
             "optimizer": {"enabled": True, "runs": 200},
             "evmVersion": "cancun",
+            "viaIR": True,
             "outputSelection": {"*": {"*": ["abi", "evm.bytecode"]}},
         },
     }

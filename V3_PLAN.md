@@ -6,7 +6,10 @@ w=16 WOTS + Merkle tree + deadline + explicit admin + guardian recovery
 Individual draft contracts also remain. `qg_final.py` wires the consolidated
 draft to a CLI (deploy, verify, execute, recover-propose/approve/execute, lock)
 with w=16 signing and Merkle proof generation in `final_state.json`.
-`web/src/final.js` adds browser ABI encode/decode, actionDigest, Merkle root/proof
+`web/src/wallet.js` + `#wallet` UI provide a draft injected-wallet flow
+(connect, deploy height 2, execute with w=16 + Merkle proof, encrypted state
+via `web/src/keystore.js`), covered by `web/tests/wallet-e2e.mjs` with a mock
+EIP-1193 provider. `web/src/final.js` adds browser ABI encode/decode, actionDigest, Merkle root/proof
 and signature verification checks, covered by `web/tests/final.mjs` in CI.
 `web/src/keystore.js` implements browser-encrypted state (PBKDF2-SHA256 210k + AES-256-GCM, localStorage helpers) with 5 node tests in CI.
 `qg_final.py execute` holds the state lock and persists `pending_tx` before

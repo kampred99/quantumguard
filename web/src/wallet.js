@@ -1,0 +1,187 @@
+import {
+  keccak, concat, bytesToHex, hexToBytes, w16Keygen, w16Sign, w16Digits,
+} from './wots.js';
+import {
+  finalActionDigest, encodeExecuteFinal, merkleRoot, merkleProof, FINAL_SELECTOR,
+} from './final.js';
+import { encryptState, decryptState, saveLocal, loadLocal, clearLocal } from './keystore.js';
+import { FINAL_BYTECODE } from './final-artifact.js';
+
+const CHAIN_ID = 19480;
+const CHAIN_HEX = '0x4c18';
+const STORE_KEY = 'quantumguard.final.wallet';
+const $ = (s) => document.querySelector(s);
+let provider = null;
+let account = null;
+let cachedState = null;
+let passphrase = null;
+
+const te = new TextEncoder();
+export function sel(sig) { return '0x' + bytesToHex(keccak(te.encode(sig)).slice(0, 4)); }
+function word(n) {
+  let v = BigInt(n); const out = new Uint8Array(32);
+  for (let i = 31; i >= 0; i--) { out[i] = Number(v & 0xffn); v >>= 8n; }
+  return out;
+}
+function addrWord(a) { const o = new Uint8Array(32); o.set(hexToBytes(a, 20), 12); return o; }
+function leaf(pubHex) { return keccak(hexToBytes(pubHex)); }
+function batchRoot(keys) { return merkleRoot(keys.map((k) => '0x' + bytesToHex(leaf(k.pub)))); }
+function newBatch(height) {
+  return Array.from({ length: 1 << height }, () => {
+    const seed = new Uint8Array(32); crypto.getRandomValues(seed);
+    const k = w16Keygen(seed);
+    return { priv: k.priv.map((h) => bytesToHex(h)), pub: k.pubHex };
+  });
+}
+
+async function rpc(method, params = []) {
+  const res = await provider.request({ method, params });
+  return res;
+}
+async function waitReceipt(hash) {
+  for (let i = 0; i < 60; i++) {
+    const r = await rpc('eth_getTransactionReceipt', [hash]);
+    if (r && r.blockNumber) return r;
+    await new Promise((res) => setTimeout(res, 500));
+  }
+  throw new Error('receipt timeout');
+}
+
+export function encodeDeploy({ root, nextRoot, height, admin, guardian1, guardian2, delay }) {
+  const head = concat(
+    hexToBytes(root, 32), hexToBytes(nextRoot, 32), word(height), addrWord(admin),
+    addrWord(guardian1), addrWord(guardian2), word(delay),
+  );
+  return FINAL_BYTECODE + bytesToHex(head);
+}
+
+export async function connect() {
+  if (!window.ethereum) throw new Error('no injected wallet found');
+  provider = window.ethereum;
+  const accounts = await rpc('eth_requestAccounts');
+  account = accounts[0];
+  try { await rpc('wallet_switchEthereumChain', [{ chainId: CHAIN_HEX }]); } catch {
+    await rpc('wallet_addEthereumChain', [{
+      chainId: CHAIN_HEX, chainName: 'QMS Testnet 2',
+      nativeCurrency: { name: 'QMS', symbol: 'QMS', decimals: 18 },
+      rpcUrls: ['https://rpc.testnet.qms.finance'],
+      blockExplorerUrls: ['https://testnet.qmsscan.io'],
+    }]);
+  }
+  return account;
+}
+
+export async function unlock(password) {
+  const env = loadLocal(STORE_KEY);
+  if (!env) { cachedState = null; passphrase = password; return null; }
+  cachedState = await decryptState(env, password);
+  passphrase = password;
+  return cachedState;
+}
+
+async function persist(state) {
+  if (!passphrase) throw new Error('unlock or create a password first');
+  const env = await encryptState(state, passphrase);
+  saveLocal(env, STORE_KEY);
+  cachedState = state;
+}
+
+export function currentState() { return cachedState; }
+export function lockWallet() { cachedState = null; passphrase = null; }
+export function wipeWallet() { clearLocal(STORE_KEY); cachedState = null; passphrase = null; }
+
+export async function deploy({ height = 2, guardian1, guardian2, delay = 172800, password }) {
+  if (!provider) throw new Error('connect wallet first');
+  passphrase = password;
+  const cur = newBatch(height);
+  const nxt = newBatch(height);
+  const root = batchRoot(cur);
+  const nextRoot = batchRoot(nxt);
+  const data = '0x' + encodeDeploy({
+    root, nextRoot, height, admin: account, guardian1, guardian2, delay,
+  });
+  const tx = await rpc('eth_sendTransaction', [{ from: account, data, gas: '0x3d0900' }]);
+  const rcpt = await waitReceipt(tx);
+  if (Number(rcpt.status) !== 1 || !rcpt.contractAddress) throw new Error('deploy transaction failed');
+  const state = {
+    account: rcpt.contractAddress, chain_id: CHAIN_ID, height,
+    admin: account, guardian1, guardian2, recovery_delay: delay,
+    root, next_root: nextRoot, leaf_index: 0, nonce: 0,
+    current_keys: cur, next_keys: nxt, deploy_hash: tx,
+  };
+  await persist(state);
+  return state;
+}
+
+export async function execute({ target, data = '0x', value = 0, password }) {
+  if (!provider) throw new Error('connect wallet first');
+  if (!cachedState) await unlock(password);
+  if (!cachedState) throw new Error('no account yet');
+  const state = cachedState;
+  const height = state.height;
+  const leaves = 1 << height;
+  const idx = state.leaf_index;
+  const n = state.nonce;
+  const last = idx === leaves - 1;
+  const newNextRoot = last ? batchRoot(state.next_keys) : '0x' + '00'.repeat(32);
+  const deadline = Math.floor(Date.now() / 1000) + 3600;
+  const dataBytes = hexToBytes(data);
+  const digest = finalActionDigest({
+    chainId: CHAIN_ID, account: state.account, target, value, data: dataBytes,
+    nonce: n, deadline, idx, currentRoot: state.root, newNextRoot,
+  });
+  const sig = w16Sign(state.current_keys[idx].priv.map((h) => hexToBytes(h, 32)), digest);
+  const pub = hexToBytes(state.current_keys[idx].pub);
+  const proof = merkleProof(state.current_keys.map((k) => '0x' + bytesToHex(leaf(k.pub))), idx);
+  const call = encodeExecuteFinal({
+    target, value, data: dataBytes, nonce: n, deadline, idx, signature: concat(...sig),
+    publicKey: pub, proof, newNextRoot,
+  });
+  const tx = await rpc('eth_sendTransaction', [{ from: account, to: state.account, data: call, gas: '0x1d4c0' }]);
+  const rcpt = await waitReceipt(tx);
+  if (Number(rcpt.status) !== 1) throw new Error('execute transaction failed');
+  if (last) {
+    state.current_keys = state.next_keys;
+    state.next_keys = newBatch(height);
+    state.root = state.next_root;
+    state.next_root = batchRoot(state.next_keys);
+    state.leaf_index = 0;
+  } else {
+    state.leaf_index = idx + 1;
+  }
+  state.nonce = n + 1;
+  await persist(state);
+  return { hash: tx, state };
+}
+
+
+export function initWalletUI() {
+  const msg = $('#wallet-status');
+  const set = (t, err = false) => { msg.textContent = t; msg.classList.toggle('is-error', err); };
+  const run = async (fn) => { try { await fn(); } catch (e) { set(`Error: ${e.message}`, true); } };
+  $('#wallet-connect')?.addEventListener('click', () => run(async () => {
+    const a = await connect();
+    set(`Connected ${a}`);
+  }));
+  $('#wallet-deploy')?.addEventListener('click', () => run(async () => {
+    set('Generating keys and deploying…');
+    const s = await deploy({
+      guardian1: $('#wallet-g1').value.trim(), guardian2: $('#wallet-g2').value.trim(),
+      password: $('#wallet-pass').value,
+    });
+    set(`Deployed ${s.account} (leaf 0, nonce 0)`);
+  }));
+  $('#wallet-execute')?.addEventListener('click', () => run(async () => {
+    set('Signing w=16 + Merkle proof…');
+    const r = await execute({
+      target: $('#wallet-target').value.trim(), data: $('#wallet-data').value.trim() || '0x',
+      password: $('#wallet-pass').value,
+    });
+    set(`Executed ${r.hash}: nonce ${r.state.nonce}, leaf ${r.state.leaf_index}`);
+  }));
+  $('#wallet-unlock')?.addEventListener('click', () => run(async () => {
+    const s = await unlock($('#wallet-pass').value);
+    set(s ? `Unlocked ${s.account} (nonce ${s.nonce})` : 'No stored account yet');
+  }));
+  $('#wallet-reset')?.addEventListener('click', () => { wipeWallet(); set('Local keystore removed'); });
+}
