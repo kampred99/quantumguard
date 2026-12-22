@@ -1,11 +1,12 @@
 # v3 design backlog (before the next contract)
 
-Status 22 Dec 2026: draft contracts implement items 1, 2 and 3.
+Status 22 Dec 2026: draft contracts implement items 1, 2, 3 and 4.
 `contracts/PQAccountV3.sol` adds deadline + explicit admin (7 tests).
 `contracts/PQAccountTree.sol` adds a configurable-height Merkle tree of WOTS
 keys with leaf index tracking, pre-committed next root rotation and next-root
-commitment (6 tests). Neither is deployed or wired into the CLI/web; items 4
-(recovery) and 5 (gas study on deployed params) remain design only.
+commitment (6 tests). `PQAccountV3.sol` also carries the 2-guardian timelocked recovery from item 4.
+None is deployed or wired into the CLI/web; item 5 (gas study on deployed
+params) remains design only.
 
 v2 (`0x8a42e69FA0ED8D5f83E9AFA09da490C717630888`) is frozen and source verified.
 Any change below requires a new contract, new tests, new verification, and a new
@@ -27,7 +28,7 @@ external audit. Decide which items enter v3 before booking the audit.
 3. **Admin model (implemented in draft `PQAccountV3.sol`: immutable admin argument, zero allowed).** Constructor takes an explicit `admin`; allow `admin = 0`
    (no freeze) or a multisig/timelock address. Current v2 deployer is a single
    EOA with irreversible `lock()`.
-4. **Recovery (optional).** Guardian quorum or timelock can rotate to a new
+4. **Recovery (implemented draft in `PQAccountV3.sol`: two guardians, delay, owner execute cancels).** Guardian quorum or timelock can rotate to a new
    root after a delay. Must be bounded (no guardian can move funds directly)
    and abortable by the current key.
 5. **Gas study before freezing parameters.** Benchmark w=8 vs w=16/w=2 and
