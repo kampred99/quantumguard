@@ -309,6 +309,13 @@
           <button class="btn" type="button" id="wallet-rec-execute">Execute recovery</button>
           <button class="btn btn-quiet" type="button" id="wallet-lock">Lock account</button>
         </div>
+        <p class="status-line" id="wallet-info">No local wallet unlocked.</p>
+        <div class="control-actions">
+          <button class="btn btn-quiet" type="button" id="wallet-export">Export encrypted backup</button>
+          <label class="btn btn-quiet" for="wallet-import">Import encrypted backup</label>
+          <input id="wallet-import" type="file" accept="application/json" hidden />
+        </div>
+        <p class="section-intro small">Testnet QMS faucet: <a href="https://faucet.testnet.qms.finance/" rel="noopener">faucet.testnet.qms.finance</a>. Locking is permanent.</p>
         <p class="status-line" id="wallet-status" role="status" aria-live="polite">Not connected yet.</p>
       </div>
     </section>

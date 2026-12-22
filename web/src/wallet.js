@@ -76,6 +76,7 @@ export async function unlock(password) {
   if (!env) { cachedState = null; passphrase = password; return null; }
   cachedState = await decryptState(env, password);
   passphrase = password;
+  updateInfo(cachedState);
   return cachedState;
 }
 
@@ -84,6 +85,15 @@ async function persist(state) {
   const env = await encryptState(state, passphrase);
   saveLocal(env, STORE_KEY);
   cachedState = state;
+}
+
+function updateInfo(state) {
+  const el = document.getElementById('wallet-info');
+  if (!el) return;
+  if (!state) { el.textContent = 'No local wallet unlocked.'; return; }
+  const leaves = 1 << state.height;
+  el.textContent = `Account ${state.account} · leaf ${state.leaf_index}/${leaves} · nonce ${state.nonce}`
+    + (state.recovery_proposed ? ' · recovery pending (2-day delay on-chain)' : '');
 }
 
 export function currentState() { return cachedState; }
@@ -110,6 +120,7 @@ export async function deploy({ height = 2, guardian1, guardian2, delay = 172800,
     current_keys: cur, next_keys: nxt, deploy_hash: tx,
   };
   await persist(state);
+  updateInfo(state);
   return state;
 }
 
@@ -152,6 +163,7 @@ export async function execute({ target, data = '0x', value = 0, password }) {
   }
   state.nonce = n + 1;
   await persist(state);
+  updateInfo(state);
   return { hash: tx, state };
 }
 
@@ -181,6 +193,7 @@ export async function proposeRecovery(currentRoot, nextRoot, password) {
   const hash = await sendAccountTx(data, '0x30d40');
   cachedState.recovery_proposed = { current: '0x' + cur, next: '0x' + nxt };
   await persist(cachedState);
+  updateInfo(cachedState);
   return { hash };
 }
 
@@ -201,6 +214,7 @@ export async function executeRecovery(password) {
     cachedState.leaf_index = 0;
     delete cachedState.recovery_proposed;
     await persist(cachedState);
+    updateInfo(cachedState);
   }
   return { hash, state: cachedState };
 }
@@ -260,5 +274,27 @@ export function initWalletUI() {
     await lockAccount($('#wallet-pass').value);
     set('Locked account permanently');
   }));
-  $('#wallet-reset')?.addEventListener('click', () => { wipeWallet(); set('Local keystore removed'); });
+  $('#wallet-export')?.addEventListener('click', () => {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) { set('No local keystore to export', true); return; }
+    const blob = new Blob([raw], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'quantumguard-final-wallet.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    set('Encrypted keystore exported');
+  });
+  $('#wallet-import')?.addEventListener('change', async (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (parsed.format !== 'quantumguard-web-state') throw new Error('not a QuantumGuard web keystore');
+      saveLocal(parsed, STORE_KEY);
+      set('Encrypted keystore imported; enter password and unlock');
+    } catch (e) { set(`Error: ${e.message}`, true); }
+  });
+  $('#wallet-reset')?.addEventListener('click', () => { wipeWallet(); updateInfo(null); set('Local keystore removed'); });
+  updateInfo(cachedState);
 }
