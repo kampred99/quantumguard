@@ -34,8 +34,8 @@ contract PQAccountV3 {
 
     event ActionExecuted(address indexed target, uint256 value, bytes data, uint256 nonce);
     event KeyRotated(bytes32 newCurrentHash, bytes32 newNextHash);
-    event RecoveryProposed(bytes32 currentHash, bytes32 nextHash, address guardian);
-    event RecoveryApproved(address guardian);
+    event RecoveryProposed(bytes32 currentHash, bytes32 nextHash, address indexed guardian);
+    event RecoveryApproved(address indexed guardian);
     event RecoveryExecuted(bytes32 currentHash, bytes32 nextHash);
     event RecoveryCancelled();
 
