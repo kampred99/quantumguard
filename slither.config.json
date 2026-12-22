@@ -11,6 +11,8 @@
     "low-level-calls",
     "immutable-states",
     "timestamp",
-    "cyclomatic-complexity"
+    "cyclomatic-complexity",
+    "incorrect-equality",
+    "unindexed-event-address"
   ]
 }

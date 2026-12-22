@@ -86,6 +86,8 @@ documented exclusions). Full output before exclusions had 7 findings:
 | low-level-calls | `target.call` | Required for arbitrary account execution |
 | immutable-states | `deployer` | Intentionally stored in storage so deployed bytecode is identical across deployments (documented in contract) |
 | timestamp | `PQAccountV3.execute` deadline | Draft v3 only: deadline comparison is intended; miners can shift it by seconds, acceptable for a one-time signature expiry |
+| incorrect-equality | `PQAccountV3` recovery | Draft v3 uses timestamp 0 as the no-proposal sentinel; strict equality is intentional |
+| unindexed-event-address | recovery events | Non-critical informational event parameter; no on-chain logic reads logs |
 | cyclomatic-complexity | `PQAccountTree.execute` | Draft multi-key contract: one function carries validation, Merkle proof, WOTS verify and root rotation; kept together to avoid extra external calls |
 
 Exclusions are listed in `slither.config.json`. Any new detector result fails
