@@ -42,7 +42,7 @@ def compile_final() -> tuple[str, list]:
     if Path(forge).exists():
         subprocess.run([forge, "build", "--silent"], cwd=ROOT, check=True, capture_output=True)
         art = json.loads((ROOT / "out" / "PQAccountFinal.sol" / "PQAccountFinal.json").read_text())
-        return "0x" + art["bytecode"]["object"], art["abi"]
+        return "0x" + art["bytecode"]["object"].removeprefix("0x"), art["abi"]
     solcx.set_solc_version("0.8.26")
     files = ["WOTS16Verifier.sol", "PQAccountFinal.sol"]
     src = {f: (ROOT / "contracts" / f).read_text() for f in files}
