@@ -27,6 +27,11 @@ const SEL = {
   nonce: selector('nonce()'),
   locked: selector('locked()'),
   admin: selector('admin()'),
+  height: selector('height()'),
+  leaves: selector('leaves()'),
+  guardian1: selector('guardian1()'),
+  guardian2: selector('guardian2()'),
+  recoveryDelay: selector('recoveryDelay()'),
 };
 
 function shortHex(hex, head = 10, tail = 6) {
@@ -110,7 +115,8 @@ async function loadLive() {
   heroDot.className = 'state-dot';
 
   try {
-    const [blockHex, curHex, nextHex, leafHex, nonceHex, lockedHex, adminHex] = await Promise.all([
+    const [blockHex, curHex, nextHex, leafHex, nonceHex, lockedHex, adminHex,
+      heightHex, leavesHex, g1Hex, g2Hex, delayHex] = await Promise.all([
       rpc('eth_blockNumber'),
       ethCall(ACCOUNT, SEL.currentRoot),
       ethCall(ACCOUNT, SEL.nextRoot),
@@ -118,6 +124,11 @@ async function loadLive() {
       ethCall(ACCOUNT, SEL.nonce),
       ethCall(ACCOUNT, SEL.locked),
       ethCall(ACCOUNT, SEL.admin),
+      ethCall(ACCOUNT, SEL.height),
+      ethCall(ACCOUNT, SEL.leaves),
+      ethCall(ACCOUNT, SEL.guardian1),
+      ethCall(ACCOUNT, SEL.guardian2),
+      ethCall(ACCOUNT, SEL.recoveryDelay),
     ]);
     const block = Number(BigInt(blockHex));
     const nonce = uintFromCall(nonceHex);
@@ -127,6 +138,10 @@ async function loadLive() {
     const current = bytes32FromCall(curHex);
     const next = bytes32FromCall(nextHex);
     $('#val-admin').textContent = admin;
+    $('#val-guardian1').textContent = '0x' + g1Hex.slice(26, 66).toLowerCase();
+    $('#val-guardian2').textContent = '0x' + g2Hex.slice(26, 66).toLowerCase();
+    $('#val-recovery').textContent = `${formatInt(uintFromCall(delayHex))} seconds (${(Number(uintFromCall(delayHex)) / 86400).toFixed(1)} days)`;
+    $('#val-tree').textContent = `height ${uintFromCall(heightHex)} (${uintFromCall(leavesHex)} leaves per batch)`;
     $('#val-nonce').textContent = nonce;
     $('#val-leaf').textContent = leaf;
     $('#val-locked').textContent = locked ? 'Yes, the admin froze the account' : 'No';
