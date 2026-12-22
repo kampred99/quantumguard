@@ -190,3 +190,41 @@ export function randomBytes(n) {
   crypto.getRandomValues(out);
   return out;
 }
+
+// ------------------------------------------------------------- w=16 reference
+export const W16_LEN = 67;
+export const W16_MAX = 15;
+
+export function w16Digits(digest) {
+  const d = [];
+  let csum = 0;
+  for (let i = 0; i < 32; i++) {
+    const hi = digest[i] >> 4;
+    const lo = digest[i] & 0x0f;
+    d.push(hi, lo);
+    csum += (15 - hi) + (15 - lo);
+  }
+  d.push((csum >> 8) & 0xff, (csum >> 4) & 0x0f, csum & 0x0f);
+  return d;
+}
+
+export function w16Keygen(seed) {
+  const priv = [];
+  for (let i = 0; i < W16_LEN; i++) priv.push(keccak(concat(seed, new Uint8Array([i]))));
+  const pub = priv.map((p, i) => chain(p, i, W16_MAX));
+  const pubBytes = concat(...pub);
+  return { priv, pub, pubHex: bytesToHex(pubBytes), pubHash: '0x' + bytesToHex(keccak(pubBytes)) };
+}
+
+export function w16Sign(priv, digest) {
+  const d = w16Digits(digest);
+  return priv.map((p, i) => chain(p, i, d[i]));
+}
+
+export function w16Verify(pub, digest, sig) {
+  const d = w16Digits(digest);
+  for (let i = 0; i < W16_LEN; i++) {
+    if (!bytesEqual(chain(sig[i], i, W16_MAX - d[i]), pub[i])) return false;
+  }
+  return true;
+}
