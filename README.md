@@ -85,7 +85,7 @@ python verify_account.py         # confirm local current+next keys == chain
 python qg.py execute --to 0x...  # authorise a call with a WOTS signature
 ```
 
-Contracts are covered by a Foundry suite (`forge test`, 53 tests, including a
+Contracts are covered by a Foundry suite (`forge test`, 57 tests, including a
 stateful action-sequence fuzz test, a gas budget test, 11 tests for the v3
 draft account and 6 tests for the Merkle multi-key draft) and the Python
 tooling by 35 unit tests

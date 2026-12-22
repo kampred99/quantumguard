@@ -38,7 +38,7 @@ library WOTS16Verifier {
         return keccak256(abi.encodePacked(DOMAIN, index, prev));
     }
 
-    function verify(bytes32 digest, bytes calldata signature, bytes calldata publicKey)
+    function verify(bytes32 digest, bytes memory signature, bytes memory publicKey)
         internal
         pure
         returns (bool)
@@ -49,8 +49,8 @@ library WOTS16Verifier {
             bytes32 sigElem;
             bytes32 pkElem;
             assembly {
-                sigElem := calldataload(add(signature.offset, mul(i, N)))
-                pkElem := calldataload(add(publicKey.offset, mul(i, N)))
+                sigElem := mload(add(add(signature, 32), mul(i, N)))
+                pkElem := mload(add(add(publicKey, 32), mul(i, N)))
             }
             bytes32 v = sigElem;
             uint256 remaining = MAX_DIGIT - d[i];

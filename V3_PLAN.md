@@ -57,8 +57,10 @@ external audit. Decide which items enter v3 before booking the audit.
   submission endpoint or private mempool when one is available.
 - Browser wallet: connect MetaMask/Rabby, create/encrypt a keystore in the
   browser (WebCrypto), deploy and execute without the CLI.
-- ERC-4337 adapter: expose the WOTS validator through `validateUserOp` with a
-  bundler/paymaster; depends on QMS EntryPoint availability.
+- ERC-4337 adapter: draft `contracts/PQAccount4337.sol` adds `validateUserOp`
+  bound to `userOpHash`, leaf proof and w=16 signature, plus `execute4337`
+  gated by EntryPoint + one-time approved hash; 4 Foundry tests with a mock
+  EntryPoint. Bundler/paymaster and real EntryPoint deployment remain.
 - Indexer feeding a public status/history page.
 - Formal verification with Halmos/Lean for the digest/rotation invariants.
 - Top-up automation for the gas wallet and relayer monitoring.
