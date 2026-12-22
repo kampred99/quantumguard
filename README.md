@@ -3,7 +3,7 @@
 A post-quantum account for the QMS testnet: transactions authorised by a
 hash-based one-time signature instead of an ECDSA private key.
 
-**Live on QMS Testnet (chain 19480):** [`0x8a42e69FA0ED8D5f83E9AFA09da490C717630888`](https://testnet.qmsscan.io/address/0x8a42e69FA0ED8D5f83E9AFA09da490C717630888) — source verified.
+**Live on QMS Testnet (chain 19480):** [`0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f`](https://testnet.qmsscan.io/address/0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f) — source verified.
 
 ## Why
 
@@ -45,10 +45,10 @@ verification.json    # compiler settings used by QMSScan
 
 | Step | Tx | Gas |
 |---|---|---|
-| Deploy (verified, 187624) | `84c22076b6c5f89a…` | 609,418 |
-| Execute (187633) | `bb1a7596dde5bcb7…` | 1,907,890 |
-| Execute (187636) | `2ea58476e71e5274…` | 1,788,247 |
-| Execute (demo video, 187774) | `fac656a0f0c66c14…` | 1,788,283 |
+| Deploy (verified, 189273) | `dfcd83a196482cea…` | 1,070,983 |
+| Execute leaf 0 (189274) | `c156d8e4fae7c986…` | 383,402 |
+| Execute leaf 7 (189353) | `31021dcc9c49eff7…` | 327,701 |
+| Execute leaf 15 / root rotation (189380) | `3b692c0db6cdf869…` | 343,325 |
 
 Account `nonce()` advances and `currentKeyHash()` changes after every execute:
 the one-time key is burned and a pre-committed next key takes over.
@@ -191,3 +191,5 @@ See `PRODUCTION_READINESS.md` for the full checklist.
 ## Licence
 
 MIT.
+
+Note: `demo/video/*` was recorded against the earlier v2 deployment; the live v3 contract is `0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f`.

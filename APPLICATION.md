@@ -65,7 +65,7 @@ authorised executions, key rotation confirmed on-chain.
 
 **Links:**
 - Repo: `github.com/<handle>/quantumguard`
-- Contract: `https://testnet.qmsscan.io/address/0x8a42e69FA0ED8D5f83E9AFA09da490C717630888`
+- Contract: `https://testnet.qmsscan.io/address/0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f`
 - Demo video: _(record a 60–90s screen capture: deploy, sign, execute, key rotates)_
 
 **Category:** Infrastructure / developer tooling / account security

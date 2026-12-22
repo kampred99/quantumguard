@@ -28,7 +28,7 @@ None is deployed or wired into the CLI/web. Item 5 gas study is in
 `GAS_STUDY.md`: w=16 verify measured 524,272 gas vs 1,822,251 for w=8 (3.48x
 cheaper, about 1.26M net saving per execute at ~34k extra calldata).
 
-v2 (`0x8a42e69FA0ED8D5f83E9AFA09da490C717630888`) is frozen and source verified.
+v2 (`0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f`) is frozen and source verified.
 Any change below requires a new contract, new tests, new verification, and a new
 external audit. Decide which items enter v3 before booking the audit.
 

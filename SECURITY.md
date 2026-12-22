@@ -5,7 +5,7 @@
 | Item | Value |
 |---|---|
 | Network | QMS Testnet 2, chain 19480 |
-| Contract | `0x8a42e69FA0ED8D5f83E9AFA09da490C717630888` |
+| Contract | `0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f` |
 | Version | v2 (18 December 2026) |
 | Source verification | QMSScan, solc 0.8.26, optimizer 200 |
 

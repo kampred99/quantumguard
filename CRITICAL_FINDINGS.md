@@ -105,14 +105,14 @@ Both critical issues are fixed in the contracts and shipped in the latest deploy
   and swapping `newNextHash` both revert with `BadSignature`; the honest
   signature succeeds.
 - Live on QMS Testnet 2 (chain 19480):
-  `0x8a42e69FA0ED8D5f83E9AFA09da490C717630888` (deployer `0x5c567443D6C63Db7403Ee023070312b0ff1A5561`) - source verified on QMSScan.
-  - deploy `84c22076b6c5f89abd0baa7bd56b2e8d038851ec6642c975ad728728aea6e743`
-    (block 187624, 609,418 gas)
+  `0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f` (deployer `0x5c567443D6C63Db7403Ee023070312b0ff1A5561`) - source verified on QMSScan.
+  - deploy `dfcd83a196482cea73427ce1994941861381d484f47e1c3bcaae38d1bf969b65`
+    (block 189273, 1,070,983 gas)
   - demo execute
-    `fac656a0f0c66c14ffc05bb41d538e8d585b2eb4e3b8580b624c6b45c24ea949`
-    (block 187774, 1,788,283 gas, nonce 2 -> 3)
-  - execute `2ea58476e71e5274688f57bf186b66b67e615318efc77efc2d3ebe9b163ab050`
-    (block 187636, 1,788,247 gas, nonce 1 -> 2)
+    `c156d8e4fae7c9861812b7976371905841045d2a84da49389fa09912ee484e8a`
+    (block 189380, 343,325 gas, nonce 2 -> 3)
+  - execute `3b692c0db6cdf869e6c37c6857fab68066260e906944b964b4e30debdb0af705`
+    (block 189353, 327,701 gas, nonce 1 -> 2)
   - `verify_account.py` reports OK after both rotations.
 
 Also fixed in `demo/record.py`: after a successful execute it promoted the fresh

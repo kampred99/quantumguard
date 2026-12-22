@@ -8,7 +8,7 @@ Prepared 22 December 2026 for an independent review of QuantumGuard v2.
 |---|---|
 | Repository | `https://github.com/kampred99/quantumguard` |
 | Branch | `main` |
-| Deployed contract | `0x8a42e69FA0ED8D5f83E9AFA09da490C717630888` |
+| Deployed contract | `0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f` |
 | Network | QMS Testnet 2, chain 19480 |
 | Solidity | 0.8.26, optimizer enabled (runs 200), evmVersion cancun |
 | In scope | `contracts/PQAccount.sol`, `contracts/WOTSVerifier.sol` (v2; `PQAccountV3.sol` and `PQAccountTree.sol` are drafts, not deployed), `qg.py`, `keystore.py`, `monitor.py`, `indexer.py`, `web/src/wots.js`, `web/src/main.js` |
@@ -38,7 +38,7 @@ from web3 import Web3
 out = json.load(open("build/out.json"))
 ff = out["contracts"]["PQAccount.sol"]["PQAccount"]["evm"]["deployedBytecode"]["object"]
 w3 = Web3(Web3.HTTPProvider("https://rpc.testnet.qms.finance"))
-code = w3.eth.get_code(Web3.to_checksum_address("0x8a42e69FA0ED8D5f83E9AFA09da490C717630888")).hex().removeprefix("0x")
+code = w3.eth.get_code(Web3.to_checksum_address("0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f")).hex().removeprefix("0x")
 print("runtime match:", ff.lower() == code.lower())
 PY
 ```

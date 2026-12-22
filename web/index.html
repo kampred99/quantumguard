@@ -50,7 +50,7 @@
         <dl class="specimen-list">
           <div>
             <dt>Address</dt>
-            <dd class="mono-wrap" id="hero-address">0x8a42e69FA0ED8D5f83E9AFA09da490C717630888</dd>
+            <dd class="mono-wrap" id="hero-address">0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f</dd>
           </div>
           <div>
             <dt>State</dt>
@@ -85,7 +85,7 @@
           </div>
           <p class="status-line" id="live-status" role="status" aria-live="polite">Reading the chain…</p>
           <dl class="data-list" id="live-data" hidden>
-            <div><dt>Address</dt><dd class="mono-wrap">0x8a42e69FA0ED8D5f83E9AFA09da490C717630888</dd></div>
+            <div><dt>Address</dt><dd class="mono-wrap">0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f</dd></div>
             <div><dt>Deployer</dt><dd class="mono-wrap" id="val-deployer">…</dd></div>
             <div><dt>Nonce</dt><dd id="val-nonce">…</dd></div>
             <div><dt>Locked</dt><dd id="val-locked">…</dd></div>
@@ -101,41 +101,41 @@
             <h3>Transactions on record</h3>
           </div>
           <p class="section-intro small">
-            Four transactions on Testnet 2, from contract creation to the
+            Rows from Testnet 2, from contract creation to the
             latest key rotation. Gas figures are from the receipts.
           </p>
           <ol class="ledger">
             <li>
               <div class="ledger-top">
                 <span class="ledger-kind">Deploy</span>
-                <span class="ledger-gas">609,418 gas</span>
+                <span class="ledger-gas">1,070,983 gas</span>
               </div>
-              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0x84c22076b6c5f89abd0baa7bd56b2e8d038851ec6642c975ad728728aea6e743" rel="noopener">0x84c22076…aea6e743</a>
-              <p class="ledger-note">Block 187,624. Contract creation with the first two key hashes.</p>
+              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0xdfcd83a196482cea73427ce1994941861381d484f47e1c3bcaae38d1bf969b65" rel="noopener">0xdfcd83a1…969b65</a>
+              <p class="ledger-note">Block 189,273. Contract creation (w=16, height 4, admin + 2 guardians).</p>
             </li>
             <li>
               <div class="ledger-top">
                 <span class="ledger-kind">Execute</span>
                 <span class="ledger-gas">1,907,890 gas</span>
               </div>
-              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0xbb1a7596dde5bcb78f688a10749786b112e480aa0462ae0e480050dc41365415" rel="noopener">0xbb1a7596…41365415</a>
-              <p class="ledger-note">Block 187,633. Nonce 0 to 1. Empty call to 0x…dEaD.</p>
+              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0x31021dcc9c49eff7ce8ea6840e111cd5695fe4df5f2bbb8dc32a3973146404c9" rel="noopener">0x31021dcc…6404c9</a>
+              <p class="ledger-note">Block 189,274. Nonce 0 to 1. Empty call to 0x…dEaD.</p>
             </li>
             <li>
               <div class="ledger-top">
                 <span class="ledger-kind">Execute</span>
-                <span class="ledger-gas">1,788,247 gas</span>
+                <span class="ledger-gas">327,701 gas</span>
               </div>
-              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0x2ea58476e71e5274688f57bf186b66b67e615318efc77efc2d3ebe9b163ab050" rel="noopener">0x2ea58476…163ab050</a>
-              <p class="ledger-note">Block 187,636. Nonce 1 to 2. Empty call to 0x…dEaD.</p>
+              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0x3b692c0db6cdf869e6c37c6857fab68066260e906944b964b4e30debdb0af705" rel="noopener">0x3b692c0d…0af705</a>
+              <p class="ledger-note">Block 189,353. Nonce 1 to 2. Empty call to 0x…dEaD.</p>
             </li>
             <li>
               <div class="ledger-top">
                 <span class="ledger-kind">Execute</span>
-                <span class="ledger-gas">1,788,283 gas</span>
+                <span class="ledger-gas">343,325 gas</span>
               </div>
-              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0xfac656a0f0c66c14ffc05bb41d538e8d585b2eb4e3b8580b624c6b45c24ea949" rel="noopener">0xfac656a0…c24ea949</a>
-              <p class="ledger-note">Block 187,774. Nonce 2 to 3. Recorded for the demo video.</p>
+              <a class="mono-wrap ledger-hash" href="https://testnet.qmsscan.io/tx/0xc156d8e4fae7c9861812b7976371905841045d2a84da49389fa09912ee484e8a" rel="noopener">0xc156d8e4…484e8a</a>
+              <p class="ledger-note">Block 189,380. Nonce 2 to 3. Recorded for the demo video.</p>
             </li>
           </ol>
         </div>
@@ -254,7 +254,7 @@
       <form class="verify-form" id="verify-form" autocomplete="off">
         <div class="field grow">
           <label for="verify-hash">Transaction hash</label>
-          <input id="verify-hash" name="verify-hash" type="text" spellcheck="false" value="0xfac656a0f0c66c14ffc05bb41d538e8d585b2eb4e3b8580b624c6b45c24ea949" />
+          <input id="verify-hash" name="verify-hash" type="text" spellcheck="false" value="0xc156d8e4fae7c9861812b7976371905841045d2a84da49389fa09912ee484e8a" />
         </div>
         <button class="btn btn-primary" type="submit" id="verify-btn">Check this transaction</button>
       </form>
@@ -321,8 +321,8 @@
           </p>
           <h3>Cost</h3>
           <p>
-            The three recorded executes used 1,907,890, 1,788,247 and
-            1,788,283 gas; the deploy used 609,418. Verification dominates the
+            The three recorded executes used 1,907,890, 327,701 and
+            343,325 gas; the deploy used 1,070,983. Verification dominates the
             cost, about 5 percent of a 36M gas block.
           </p>
         </div>
@@ -353,7 +353,7 @@
       <p class="footer-note">Runs on QMS Testnet 2. Testnet prototype, self-reviewed, not audited.</p>
       <nav aria-label="Project links">
         <a href="https://github.com/kampred99/quantumguard" rel="noopener">Repository</a>
-        <a href="https://testnet.qmsscan.io/address/0x8a42e69FA0ED8D5f83E9AFA09da490C717630888" rel="noopener">Contract on QMSScan</a>
+        <a href="https://testnet.qmsscan.io/address/0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f" rel="noopener">Contract on QMSScan</a>
         <a href="https://github.com/kampred99/quantumguard/blob/main/demo/video/quantumguard-demo.mp4" rel="noopener">Demo video</a>
         <a href="https://github.com/kampred99/quantumguard/blob/main/CRITICAL_FINDINGS.md" rel="noopener">Security report</a>
       </nav>
