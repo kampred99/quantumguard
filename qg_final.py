@@ -306,7 +306,7 @@ def cmd_recover_propose(args) -> None:
     w3 = qg.w3conn(args.proxy)
     c = w3.eth.contract(address=Web3.to_checksum_address(state["account"]), abi=compile_final()[1])
     tx = c.functions.proposeRecovery(bytes.fromhex(args.current_root.replace("0x", "")), bytes.fromhex(args.next_root.replace("0x", ""))).build_transaction({
-        "from": acct.address, "gas": 200_000, "chainId": CHAIN_ID,
+        "from": acct.address, "gas": 400_000, "chainId": CHAIN_ID,
     })
     res = qg.send(w3, tx, key)
     print(json.dumps(res, indent=2, default=str))
@@ -320,7 +320,7 @@ def cmd_recover_approve(args) -> None:
         raise SystemExit("key is not a recorded guardian")
     w3 = qg.w3conn(args.proxy)
     c = w3.eth.contract(address=Web3.to_checksum_address(state["account"]), abi=compile_final()[1])
-    tx = c.functions.approveRecovery().build_transaction({"from": acct.address, "gas": 120_000, "chainId": CHAIN_ID})
+    tx = c.functions.approveRecovery().build_transaction({"from": acct.address, "gas": 200_000, "chainId": CHAIN_ID})
     print(json.dumps(qg.send(w3, tx, key), indent=2, default=str))
 
 
@@ -330,7 +330,7 @@ def cmd_recover_execute(args) -> None:
     acct = Account.from_key(key)
     w3 = qg.w3conn(args.proxy)
     c = w3.eth.contract(address=Web3.to_checksum_address(state["account"]), abi=compile_final()[1])
-    tx = c.functions.executeRecovery().build_transaction({"from": acct.address, "gas": 150_000, "chainId": CHAIN_ID})
+    tx = c.functions.executeRecovery().build_transaction({"from": acct.address, "gas": 250_000, "chainId": CHAIN_ID})
     res = qg.send(w3, tx, key)
     print(json.dumps(res, indent=2, default=str))
 
