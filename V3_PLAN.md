@@ -3,7 +3,9 @@
 Status 22 Dec 2026: consolidated draft `contracts/PQAccountFinal.sol` combines
 w=16 WOTS + Merkle tree + deadline + explicit admin + guardian recovery
 (7 tests; full execute gas measured at 484,557 for w=16 + tree height 2).
-Individual draft contracts also remain.
+Individual draft contracts also remain. `qg_final.py` wires the consolidated
+draft to a CLI (deploy, verify, execute, recover-propose/approve/execute, lock)
+with w=16 signing and Merkle proof generation in `final_state.json`.
 `contracts/PQAccountV3.sol` adds deadline + explicit admin (7 tests).
 `contracts/PQAccountTree.sol` adds a configurable-height Merkle tree of WOTS
 keys with leaf index tracking, pre-committed next root rotation and next-root
