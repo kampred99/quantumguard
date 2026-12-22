@@ -58,7 +58,8 @@ def keccak(data: bytes) -> bytes:
 
 
 def leaf(pub_hex: str) -> bytes:
-    return keccak(bytes.fromhex(pub_hex))
+    """Merkle leaf = keccak256(raw publicKey bytes), matching the contract."""
+    return keccak(bytes.fromhex(pub_hex.removeprefix('0x')))
 
 
 def merkle_root(leaves: list[bytes]) -> bytes:
@@ -84,7 +85,7 @@ def new_batch(height: int) -> list[dict]:
 
 
 def batch_roots(keys: list[dict]) -> bytes:
-    return merkle_root([leaf(k["public_hash"]) for k in keys])
+    return merkle_root([leaf(k["public"]) for k in keys])
 
 
 def load_state(passphrase: str | None = None) -> tuple[dict, bool]:

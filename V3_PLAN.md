@@ -6,6 +6,10 @@ w=16 WOTS + Merkle tree + deadline + explicit admin + guardian recovery
 Individual draft contracts also remain. `qg_final.py` wires the consolidated
 draft to a CLI (deploy, verify, execute, recover-propose/approve/execute, lock)
 with w=16 signing and Merkle proof generation in `final_state.json`.
+`web/src/final.js` adds browser ABI encode/decode, actionDigest, Merkle root/proof
+and signature verification checks, covered by `web/tests/final.mjs` in CI.
+Leaf definition is `keccak256(raw publicKey bytes)` in both Python and JS
+(matching the Solidity contract).
 `contracts/PQAccountV3.sol` adds deadline + explicit admin (7 tests).
 `contracts/PQAccountTree.sol` adds a configurable-height Merkle tree of WOTS
 keys with leaf index tracking, pre-committed next root rotation and next-root

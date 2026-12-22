@@ -24,8 +24,8 @@ class TreeTests(unittest.TestCase):
             self.assertEqual(node, root, f"proof failed for leaf {idx}")
 
     def test_batch_root_matches_leaves(self):
-        keys = [{"public_hash": ("%02x" % (i + 1)) * 32} for i in range(4)]
-        leaves = [qg_final.leaf(k["public_hash"]) for k in keys]
+        keys = [{"public": ("%02x" % (i + 1)) * 64} for i in range(4)]
+        leaves = [qg_final.leaf(k["public"]) for k in keys]
         self.assertEqual(qg_final.batch_roots(keys), qg_final.merkle_root(leaves))
 
     def test_tree_height_counts(self):

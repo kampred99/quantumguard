@@ -150,6 +150,7 @@ try each endpoint in order.
 - `CRITICAL_FINDINGS.md`: the two v1 flaws with proofs and fixes
 - `CRYPTO_TRAINING_REVIEW.md`: storage viewer run and signature checklist review
 - `GAS_STUDY.md`: measured w=8 vs w=16 verification gas
+- `web/src/final.js`: browser ABI + Merkle + w16 verification for `PQAccountFinal`
 - `V3_PLAN.md`: deadline, multi-key tree, admin model, recovery backlog (`contracts/PQAccountV3.sol` is a tested draft, not deployed)
 
 ## Web demo
