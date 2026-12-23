@@ -11,16 +11,16 @@ Every wallet we use today is owned by a key that can be recovered from public
 data if a sufficiently large quantum computer runs Shor's algorithm. QMS
 already plans for this (accounts upgradeable to PQ signatures, PQ finality in
 v1). QuantumGuard is a working preview of that migration, built entirely inside
-the EVM that QMS v0.1 runs today.
+the EVM that QMS v1 runs today.
 
 ## Why hash-based
 
-QMS v0.1 rejects blob transactions, so the KZG point-evaluation precompile is
+QMS v1 rejects blob transactions, so the KZG point-evaluation precompile is
 inactive and lattice schemes (ML-DSA / Dilithium) cannot be verified on-chain.
 Hash-based signatures need only `keccak256`, and hash preimage resistance is not
 broken by Shor's algorithm.
 
-| Scheme | On-chain on QMS v0.1 | Sig size | Verify gas |
+| Scheme | On-chain on QMS v1 | Sig size | Verify gas |
 |---|---|---|---|
 | ECDSA (today) | yes | 65 B | ~3k |
 | ML-DSA (lattice) | **no** — needs KZG | 2.4 KB | n/a |
@@ -48,6 +48,7 @@ verification.json    # compiler settings used by QMSScan
 | Deploy (verified, 189273) | `dfcd83a196482cea…` | 1,070,983 |
 | Execute leaf 0 (189274) | `c156d8e4fae7c986…` | 383,402 |
 | Execute leaf 1 (189353) | `31021dcc9c49eff7…` | 327,701 |
+| Execute leaf 1→2, demo video (197094) | `0x4fcf9da1a9f661c4…` | 365,514 |
 | Execute leaf 15 / root rotation (189380) | `3b692c0db6cdf869…` | 343,325 |
 
 Account `nonce()` advances and `currentKeyHash()` changes after every execute:
@@ -69,7 +70,7 @@ Details in `CRITICAL_FINDINGS.md`.
 
 ## Demo video
 
-`demo/video/quantumguard-demo.webm` (40 s) — recorded from a real run: the
+`demo/video/quantumguard-demo.webm` — recorded from a real run: the
 transaction was broadcast to QMS Testnet and included on-chain during
 recording. Re-record with `python demo/record.py --execute`.
 
@@ -176,7 +177,7 @@ Cloudflare Pages settings and headers are in `web/README.md`.
   tree or a stateless scheme (SPHINCS+).
 - **Gas.** ~1.8M per authorisation, about 5% of a QMS block. Fine for a
   preview, too heavy for routine high-frequency use.
-- **Not a protocol feature.** QMS v0.1 has no native PQ accounts or finality
+- **Not a protocol feature.** QMS v1 has no native PQ accounts or finality
   layer. This runs entirely in user contracts.
 - **Not audited.** Testnet demonstration only.
 
@@ -194,4 +195,4 @@ See `PRODUCTION_READINESS.md` for the full checklist.
 
 MIT.
 
-Note: `demo/video/*` was recorded against the earlier v2 deployment; the live v3 contract is `0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f`.
+The demo video is recorded from a live `PQAccountFinal` execute transaction on QMS Testnet 2.
