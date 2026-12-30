@@ -170,6 +170,20 @@ Resolve a pending tx with:
 3. If dropped, remove `pending_tx` only after confirming `nonce()` and both key
    hashes on-chain; never reuse the signing key for a different digest.
 
+## Incident drill
+
+Run the non-destructive drill after changing keys, backups or monitoring. It
+uses temporary state copies and read-only RPC calls; it never signs or
+broadcasts a live transaction.
+
+```bash
+QG_PASSPHRASE_FILE=~/.secrets/quantumguard_state_passphrase \
+  python scripts/incident_drill.py --report INCIDENT_DRILL.md
+```
+
+It checks backup/restore, wrong-passphrase rejection, state lock exclusion,
+monitor mismatch alert, webhook delivery and signer preflight refusal.
+
 ## Incident response
 
 | Symptom | Check | Action |

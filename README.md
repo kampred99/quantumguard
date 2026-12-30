@@ -142,6 +142,7 @@ python scripts/fund_gas.py --min 0.5 --amount 1.0 --dry-run   # gas wallet top-u
 python scripts/backup_offline.py --keep 14 # verified encrypted backup + rotation
 python scripts/restore_drill.py --backup ~/quantumguard-backups/final_state-<ts>.json --state final_state.json
 python scripts/relayer_loadtest.py --jobs 200 --workers 20 --fault-topup 1 --fault-relay 1
+python scripts/incident_drill.py --report INCIDENT_DRILL.md  # non-destructive ops drill
 ```
 
 `relayer.py` exposes `POST /relay` for pre-signed `execute` requests. It pays
@@ -179,7 +180,9 @@ try each endpoint in order.
 - `GAS_STUDY.md`: measured w=8 vs w=16 verification gas
 - `FORMAL_VERIFICATION.md`: Halmos symbolic proofs for w=8/w=16 digit checksums
 - `web/src/final.js`: browser ABI + Merkle + w16 verification for `PQAccountFinal`
-- `V3_PLAN.md`: deadline, multi-key tree, admin model, recovery backlog (`contracts/PQAccountV3.sol` is a tested draft, not deployed)
+- `V3_PLAN.md`: deadline, multi-key tree, admin model, recovery backlog
+- `MIGRATION.md`: drain/retire migration path from v2 or v3 to a future scheme
+- `INCIDENT_DRILL.md`: last non-destructive incident drill result (6/6 checks)
 
 ## Web demo
 

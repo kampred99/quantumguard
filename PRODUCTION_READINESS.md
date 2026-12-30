@@ -22,7 +22,8 @@ repository from what still blocks mainnet use.
 | Contract drafts | `PQAccountV3.sol`, `PQAccountTree.sol`, `PQAccount4337.sol` with Foundry tests (not deployed) | `contracts/`, `test/`, `V3_PLAN.md` |
 | Indexing | Normalized transaction ledger from QMSScan explorer API, defaulting to `final_state.json`; public `/history/` page with live explorer fetch and `history.json` fallback | `indexer.py`, `web/history/`, `web/src/history.js` |
 | Web | Static multi-page Vite site on Vercel: `/`, `/history/`, `/verify/`, `/wallet/`, `/security/`, `/docs/`; CSP/HSTS headers, live chain read, browser verifier, encrypted draft wallet with balance/history/recovery countdown, real MetaMask extension check, Playwright e2e, axe and Lighthouse in CI | `web/`, `web/tests/`, `web/DESIGN.md` |
-| Docs | README, application draft, threat model, disclosure policy, runbook, legal templates, critical findings, gas study, formal notes | `*.md` |
+| Incident drill | Non-destructive drill exercises backup/restore, wrong passphrase, state lock, tampered-root monitor alert, webhook delivery and signer preflight refusal; last result 6/6 | `scripts/incident_drill.py`, `INCIDENT_DRILL.md` |
+| Docs | README, application draft, migration path, threat model, disclosure policy, runbook, legal templates, critical findings, gas study, formal notes | `*.md` |
 
 ## Still required before mainnet
 
@@ -39,7 +40,6 @@ repository from what still blocks mainnet use.
 | P1 | Independent block verification and second RPC provider | RPC failover list is implemented, but only one public QMS endpoint is known today |
 | P1 | Public bug bounty and incident drills | Operational readiness with external researchers |
 | P2 | Legal review of terms, privacy, and jurisdiction | Regulatory exposure with real funds |
-| P2 | Migration path from v2 accounts to future scheme | Contract is immutable |
 
 ## Definition of production ready
 
