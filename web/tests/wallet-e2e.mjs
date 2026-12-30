@@ -54,6 +54,7 @@ await page.route('https://testnet.qmsscan.io/api**', (route) => route.fulfill({
 
 await page.goto(URL_WALLET, { waitUntil: 'networkidle' });
 check('wallet page renders MetaMask guide', (await page.locator('#wallet-guide .guide-steps li').count()) >= 5);
+check('wallet shows backup and irreversible-lock warning', (await page.innerText('#wallet-warning')).includes('cannot restore a lost keystore'));
 await page.fill('#wallet-pass', 'test-pass-123');
 await page.fill('#wallet-g1', '0x1111111111111111111111111111111111111111');
 await page.fill('#wallet-g2', '0x2222222222222222222222222222222222222222');

@@ -59,6 +59,9 @@
             <div class="field"><label for="wallet-g1">Guardian 1 address</label><input id="wallet-g1" type="text" spellcheck="false" /></div>
             <div class="field"><label for="wallet-g2">Guardian 2 address</label><input id="wallet-g2" type="text" spellcheck="false" /></div>
           </div>
+          <p class="operational-warning" id="wallet-warning">
+            <strong>Back up before you rely on it.</strong> This draft wallet keeps keys only in this browser and in the encrypted backup you export. Losing both, or forgetting the keystore password, loses the account: guardian recovery only rotates on-chain roots and cannot restore a lost keystore. Locking the account is permanent.
+          </p>
           <div class="control-actions"><button class="btn btn-primary" type="button" id="wallet-deploy">Create draft account (height 2)</button></div>
           <div class="field"><label for="wallet-target">Execute target address</label><input id="wallet-target" type="text" spellcheck="false" value="0x000000000000000000000000000000000000dEaD" /></div>
           <div class="field"><label for="wallet-data">Call data (hex)</label><input id="wallet-data" type="text" spellcheck="false" value="0x" /></div>

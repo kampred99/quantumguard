@@ -8,9 +8,9 @@ repository from what still blocks mainnet use.
 | Area | Item | Evidence |
 |---|---|---|
 | Live contract | `PQAccountFinal` on QMS Testnet 2 (`0x998…017f`, chain 19480), source verified: w=16 WOTS, height-4 Merkle tree with root rotation, deadline, explicit admin, 2-guardian timelocked recovery; 19 successful transactions (1 deploy + 18 executes), 0 failed | `contracts/PQAccountFinal.sol`, `verification.json`, `https://quantumguard-alpha.vercel.app/history/` |
-| Contract tests | 60 Foundry tests: v2 rotation/replay/attack regression, v3 deadline/admin/recovery, Merkle tree, gas study, fuzz, stateful PQAccount invariant and stateful PQAccountFinal execute/recovery-cancel/unauthorized-lock invariant fuzz | `test/`, `forge test` |
+| Contract tests | 65 Foundry tests: v2 rotation/replay/attack regression, v3 deadline/admin/recovery, Merkle tree, gas study, fuzz, stateful PQAccount invariant and stateful PQAccountFinal execute/recovery-cancel/unauthorized-lock invariant fuzz | `test/`, `forge test` |
 | Static analysis | Slither 0.11.6 clean under documented exclusions; findings dispositioned | `slither.config.json`, `AUDIT.md` |
-| Formal verification | Halmos symbolic proofs for w=8/w=16 digit and checksum properties | `test/WOTS16Formal.t.sol`, `FORMAL_VERIFICATION.md` |
+| Formal verification | Halmos symbolic proofs (using `assert`/Panic 0x01) for w=8/w=16 digit extraction/checksum packing, PQAccountFinal lock authorization/freeze, guardian propose/approve/recovery timing/stale-approval clearing and actionDigest field binding; stateful invariant fuzz covers execute/rotation/cancel | `test/WOTS16Formal.t.sol`, `test/PQAccountFinalFormal.t.sol`, `FORMAL_VERIFICATION.md` |
 | Audit package | Scope, invariants, bytecode match proof, reviewer questions | `AUDIT.md` |
 | CI | Contracts (test + Slither + Halmos), Python (selftest + 55 unit tests), web (`npm audit`, build, differential vectors, Playwright e2e including wallet provider quirks, axe WCAG, Lighthouse CI), Anvil e2e (CLI, relayer through a full root rotation, and browser wallet deploy/execute/recovery/lock) on every push | `.github/workflows/ci.yml`, `.github/workflows/deploy-web.yml` |
 | Key storage | Encrypted state envelope (scrypt N=32768 + AES-256-GCM), atomic 0600 writes, encrypted backup/export, restore drill, exclusive file lock; live operator state encrypted with passphrase file outside repo; daily encrypted backup + rotation cron (keep 14) | `keystore.py`, `scripts/backup_offline.py`, `scripts/restore_drill.py`, `tests_py/` |
@@ -30,14 +30,14 @@ repository from what still blocks mainnet use.
 | Priority | Item | Why it blocks production |
 |---|---|---|
 | P0 | Independent security audit of `PQAccountFinal`, Python tooling and browser wallet | Self-review is not sufficient for a contract holding funds |
-| P0 | Formal verification of the full digest binding, root rotation and recovery state machine (checksum proofs and invariant fuzz exist) | Removes trust in the implementation details |
+| P0 | Formal verification of the full execute path (WOTS hash-chain/Merkle proof composition, rotation and recovery cancellation) | Checksum/digit, lock, recovery-transition and digest-field binding proofs exist (with symbolic-keccak assumption and concrete boundary timestamps); full WOTS verification loops, Merkle proof composition and execute-cancel composition still rest on fuzz/invariant tests and audit |
 | P0 | Multisig or burned admin key | Current admin is a single EOA with permanent freeze power |
 | P0 | Verified offline copy of the encrypted backup on a second machine/offline media | Local + encrypted mirror on `G:\Airdrop\quantumguard-backups` both pass restore drill; still move a copy to a fully offline medium |
-| P0 | Recovery plan or explicit irreversible-account notice | Lost state locks funds forever; recovery contract path exists but operator backup/runbook is manual |
+| P0 | Recovery plan for lost local state | Wallet UI now explicitly warns that losing both keystore/password loses the account and locking is permanent; guardian recovery only rotates on-chain roots. Operator backup/restore runbook exists, but no way exists to recover a lost local keystore |
 | P0 | Mainnet deployment only after QMS mainnet is live and stable | Testnet state can be reset |
-| P1 | Real MetaMask/Rabby transaction run on a funded testnet account (connect, deploy, execute, recovery) | Extension injection/live read/verify is tested and provider quirks (unknown chain 4902, message-based unknown chain, user rejection, Rabby-style provider without events) have mock e2e coverage; the full approval flow with a real funded extension account still needs a manual run |
-| P1 | ERC-4337 bundler and constrained paymaster | Adapter contract exists; no bundler/paymaster deployed |
-| P1 | Independent block verification and second RPC provider | RPC failover list is implemented, but only one public QMS endpoint is known today |
+| P1 | Real MetaMask/Rabby transaction run on a funded testnet account (connect, deploy, execute, recovery) | Opt-in real MetaMask extension test covers injection, live read and tx verification; mock-provider e2e covers unknown chain 4902/message, user rejection and Rabby-style providers; Anvil browser-wallet e2e covers deploy/execute/recovery/lock. Full extension approval automation was attempted but MetaMask v13 side-panel confirmations hit an extension port error under Playwright and MV2/MV3-old builds no longer load or scuttle Playwright; the funded approval flow remains a manual run |
+| P1 | ERC-4337 bundler and constrained paymaster | Adapter hardened (sender/nonce binding, stale-approval clearing, missingAccountFunds forwarding, custom TargetReverted) with 9 Foundry tests incl. full 4-leaf rotation; no bundler/paymaster deployed |
+| P1 | Independent block verification and second RPC provider | RPC failover list is implemented and tested; QMS documents only one public endpoint, so a second provider needs a dRPC key or self-hosted QMS node |
 | P1 | Public bug bounty and incident drills | Operational readiness with external researchers |
 | P2 | Legal review of terms, privacy, and jurisdiction | Regulatory exposure with real funds |
 

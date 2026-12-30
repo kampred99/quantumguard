@@ -49,9 +49,12 @@ contract PQAccount4337 {
     error BadProof();
     error BadSignature();
     error BadNonce();
+    error BadSender();
     error NextRootNotSet();
     error BadHeight();
     error NoApproval();
+    error TargetReverted();
+    error FundingFailed();
 
     constructor(bytes32 root, bytes32 nextRoot_, uint8 height_, address entryPoint_, address admin_) {
         if (root == bytes32(0) || nextRoot_ == bytes32(0)) revert NextRootNotSet();
@@ -69,7 +72,8 @@ contract PQAccount4337 {
         returns (uint256 validationData)
     {
         if (msg.sender != entryPoint) revert NotEntryPoint();
-        if (op.sender != address(this)) revert NotEntryPoint();
+        if (op.sender != address(this)) revert BadSender();
+        if (op.nonce != nonce) revert BadNonce();
         if (op.callData.length < 4 || bytes4(op.callData[:4]) != this.execute4337.selector) revert BadProof();
         (address target, uint256 value, bytes memory data) =
             abi.decode(op.callData[4:], (address, uint256, bytes));
@@ -111,7 +115,7 @@ contract PQAccount4337 {
 
         if (missingAccountFunds > 0 && address(this).balance >= missingAccountFunds) {
             (bool ok,) = entryPoint.call{value: missingAccountFunds}("");
-            ok;
+            if (!ok) revert FundingFailed();
         }
         return 0;
     }
@@ -122,8 +126,11 @@ contract PQAccount4337 {
         if (target != approvedTarget || value != approvedValue || keccak256(data) != approvedDataHash) revert NoApproval();
         bytes32 h = approvedHash;
         approvedHash = bytes32(0);
+        approvedTarget = address(0);
+        approvedValue = 0;
+        approvedDataHash = bytes32(0);
         (bool ok,) = target.call{value: value}(data);
-        require(ok, "target revert");
+        if (!ok) revert TargetReverted();
         emit ActionExecuted(target, value, data, h);
     }
 
@@ -142,6 +149,9 @@ contract PQAccount4337 {
         // freeze: set leafIndex past leaves so no further validation passes
         leafIndex = leaves;
         approvedHash = bytes32(0);
+        approvedTarget = address(0);
+        approvedValue = 0;
+        approvedDataHash = bytes32(0);
     }
 
     receive() external payable {}

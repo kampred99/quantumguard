@@ -115,10 +115,10 @@ python verify_account.py         # confirm local current+next keys == chain
 python qg.py execute --to 0x...  # authorise a call with a WOTS signature
 ```
 
-Contracts are covered by a Foundry suite (`forge test`, 60 tests, including a
+Contracts are covered by a Foundry suite (`forge test`, 65 tests, including a
 stateful action-sequence fuzz test, a gas budget test, 11 tests for the v3
-draft account and 6 tests for the Merkle multi-key draft) and the Python
-tooling by 55 unit tests
+draft account, 6 tests for the Merkle multi-key draft and 9 tests for the
+ERC-4337 adapter draft) and the Python tooling by 55 unit tests
 (`python -m unittest discover -s tests_py`). CI runs both, Slither static
 analysis, `npm audit`, the web build, differential WOTS vectors, Playwright e2e
 checks (including injected-wallet chain add/switch and user-rejection paths),
@@ -192,7 +192,7 @@ try each endpoint in order.
 - `BUG_BOUNTY.md`: internal bounty findings and fixes
 - `CRYPTO_TRAINING_REVIEW.md`: storage viewer run and signature checklist review
 - `GAS_STUDY.md`: measured w=8 vs w=16 verification gas
-- `FORMAL_VERIFICATION.md`: Halmos symbolic proofs for w=8/w=16 digit checksums
+- `FORMAL_VERIFICATION.md`: Halmos symbolic proofs for w=8/w=16 digits/checksums and PQAccountFinal lock/recovery/digest-binding invariants
 - `web/src/final.js`: browser ABI + Merkle + w16 verification for `PQAccountFinal`
 - `V3_PLAN.md`: deadline, multi-key tree, admin model, recovery backlog
 - `MIGRATION.md`: drain/retire migration path from v2 or v3 to a future scheme

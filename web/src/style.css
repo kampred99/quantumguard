@@ -1419,3 +1419,17 @@ input[type="password"]:focus-visible {
     transform: none;
   }
 }
+
+.operational-warning {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.operational-warning strong {
+  color: var(--accent-dark);
+}

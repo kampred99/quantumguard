@@ -66,7 +66,7 @@ PY
 
 ## Test evidence
 
-- Foundry suite: 60 tests, all passing (`forge test`), including a stateful sequence fuzz test of mixed valid, junk, replay and lock attempts and a 2M gas budget test.
+- Foundry suite: 65 tests, all passing (`forge test`), including a stateful sequence fuzz test of mixed valid, junk, replay and lock attempts and a 2M gas budget test.
 - Coverage (`forge coverage --report summary`):
   - `PQAccount.sol`: 100% lines, 100% statements, 100% branches, 100% functions
   - `WOTSVerifier.sol`: 92.31% lines, 94.74% statements, 100% branches; the only uncovered helper is `packedLength()` (not used on-chain)

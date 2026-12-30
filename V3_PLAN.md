@@ -14,7 +14,9 @@ EIP-1193 provider. Wallet UI includes recovery propose/approve/execute and lock;
 `tests_e2e/anvil_e2e.py` (CI job `anvil-e2e`) deploys, executes all 4 leaves,
 rotates root, and runs guardian recovery on local Anvil chain 19480.
 Halmos formal tests in `test/WOTS16Formal.t.sol` prove w=8/w=16 digit and
-checksum properties symbolically (`FORMAL_VERIFICATION.md`), wired into CI. `web/src/final.js` adds browser ABI encode/decode, actionDigest, Merkle root/proof
+checksum properties symbolically, and `test/PQAccountFinalFormal.t.sol` proves
+lock authorization/freeze, guardian recovery flow/timing and action-digest field
+binding (`FORMAL_VERIFICATION.md`), all wired into CI. `web/src/final.js` adds browser ABI encode/decode, actionDigest, Merkle root/proof
 and signature verification checks, covered by `web/tests/final.mjs` in CI.
 `web/src/keystore.js` implements browser-encrypted state (PBKDF2-SHA256 210k + AES-256-GCM, localStorage helpers) with 5 node tests in CI.
 `qg_final.py execute` holds the state lock and persists `pending_tx` before
@@ -64,7 +66,7 @@ external audit. Decide which items enter v3 before booking the audit.
   browser (WebCrypto), deploy and execute without the CLI.
 - ERC-4337 adapter: draft `contracts/PQAccount4337.sol` adds `validateUserOp`
   bound to `userOpHash`, leaf proof and w=16 signature, plus `execute4337`
-  gated by EntryPoint + one-time approved hash; 4 Foundry tests with a mock
+  gated by EntryPoint + one-time approved hash; 9 Foundry tests with a mock
   EntryPoint. Bundler/paymaster and real EntryPoint deployment remain.
 - Indexer feeding a public status/history page.
 - Formal verification with Halmos/Lean for the digest/rotation invariants.

@@ -12,10 +12,12 @@
 
 `QMS_RPC` accepts a comma or newline separated list. `qg.py`, `verify_account.py`,
 `monitor.py`, and the web build (`VITE_QMS_RPC`) try each endpoint in order and
-keep the first one that answers on chain 19480.
+keep the first one that answers on chain 19480. The only public endpoint
+currently documented by QMS is `https://rpc.testnet.qms.finance`; a second
+endpoint requires a dRPC API key or a self-hosted QMS node.
 
 ```bash
-QMS_RPC='https://rpc.testnet.qms.finance,https://backup.example' python monitor.py
+QMS_RPC='https://rpc.testnet.qms.finance,https://your-drpc-endpoint' python monitor.py
 ```
 
 ## Daily health check
@@ -35,7 +37,7 @@ python indexer.py --state account_state.json --out history.json
 
 Exit 1 means at least one alert was raised: account locked, wrong key hash,
 unresolved `pending_tx`, low gas wallet, missing code, or missing finality.
-Keep at least 0.5 QMS in the gas wallet; automated top-up is not implemented.
+Keep at least 0.5 QMS in the gas wallet. `scripts/fund_gas.py` plans and sends a top-up (run it from cron with a separate `QG_FUND_KEY`/`treasury.key`); monitor_final alerts when the balance falls below the floor.
 
 Suggested cron on a host that holds the state:
 

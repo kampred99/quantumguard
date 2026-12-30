@@ -119,7 +119,7 @@ transaction verifier, draft wallet (encrypted browser keystore, recovery
 countdown, explorer history) and docs. Tooling includes encrypted state and
 backups with restore drill, monitoring, gas top-up check, persistent relayer
 queue with retry/backoff, incident drill, and Anvil integration tests
-(deploy/execute/recovery/lock + relayer root rotation). Tests: 60 Foundry,
+(deploy/execute/recovery/lock + relayer root rotation). Tests: 65 Foundry,
 55 Python, browser e2e/a11y/Lighthouse, plus Slither and Halmos in CI. Draft
 ERC-4337 adapter contract is included.
 ```

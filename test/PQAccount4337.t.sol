@@ -6,14 +6,23 @@ import {WOTS16Verifier} from "../contracts/WOTS16Verifier.sol";
 
 interface VmE {
     function prank(address msgSender) external;
+    function deal(address who, uint256 newBalance) external;
 }
 
 contract MockEntryPoint {
+    receive() external payable {}
+
     function validate(PQAccount4337 acct, PQAccount4337.PackedUserOperation calldata op, bytes32 hash)
         external
         returns (uint256)
     {
         return acct.validateUserOp(op, hash, 0);
+    }
+    function validateWithFunds(PQAccount4337 acct, PQAccount4337.PackedUserOperation calldata op, bytes32 hash, uint256 missing)
+        external
+        returns (uint256)
+    {
+        return acct.validateUserOp(op, hash, missing);
     }
     function exec(PQAccount4337 acct, bytes calldata callData) external {
         (bool ok,) = address(acct).call(callData);
@@ -35,8 +44,9 @@ contract PQAccount4337Test {
     bytes32[] leaves;
     bytes32 root;
     bytes32 nextRoot;
-    bytes32 seed;
-    bytes pub;
+    bytes32 batch3Root;
+    bytes32[4] seeds;
+    bytes[4] pubs;
 
     function _chain(bytes32 v, uint8 i, uint256 k) internal pure returns (bytes32) {
         for (uint256 s = 0; s < k; s++) v = WOTS16Verifier.step(i, v);
@@ -81,18 +91,20 @@ contract PQAccount4337Test {
     }
 
     function setUp() public {
-        seed = keccak256("4337 key");
-        (pub, ) = _keygen(seed);
-        leaves.push(keccak256(pub));
-        for (uint256 i = 1; i < 4; i++) leaves.push(keccak256(abi.encodePacked("dummy", i)));
+        for (uint256 i = 0; i < 4; i++) {
+            seeds[i] = keccak256(abi.encodePacked("4337 key", i));
+            (pubs[i], ) = _keygen(seeds[i]);
+            leaves.push(keccak256(pubs[i]));
+        }
         root = _root(leaves);
         nextRoot = keccak256("next root");
+        batch3Root = keccak256("batch 3 root");
         ep = new MockEntryPoint();
         account = new PQAccount4337(root, nextRoot, 2, address(ep), address(0xBEEF));
         target = new Target();
     }
 
-    function _buildOp(bytes32 userOpHash, uint256 deadline, uint256 idx, bytes32 newRoot)
+    function _buildOpFor(uint256 idx, bytes32 userOpHash, uint256 deadline, bytes32 newRoot)
         internal
         view
         returns (PQAccount4337.PackedUserOperation memory op, bytes32 digest)
@@ -104,7 +116,16 @@ contract PQAccount4337Test {
         );
         op = _op(userOpHash, callData);
         op.sender = address(account);
-        op.signature = abi.encode(deadline, idx, newRoot, _sign(seed, digest), pub, proof);
+        op.nonce = account.nonce();
+        op.signature = abi.encode(deadline, idx, newRoot, _sign(seeds[idx], digest), pubs[idx], proof);
+    }
+
+    function _buildOp(bytes32 userOpHash, uint256 deadline, uint256 idx, bytes32 newRoot)
+        internal
+        view
+        returns (PQAccount4337.PackedUserOperation memory op, bytes32 digest)
+    {
+        return _buildOpFor(idx, userOpHash, deadline, newRoot);
     }
 
     function testValidateAndExecute() public {
@@ -113,10 +134,12 @@ contract PQAccount4337Test {
         (PQAccount4337.PackedUserOperation memory op, ) = _buildOp(h, deadline, 0, bytes32(0));
         ep.validate(account, op, h);
         require(account.leafIndex() == 1, "leaf");
+        require(account.nonce() == 1, "nonce");
         require(account.approvedHash() == h, "approved");
         ep.exec(account, op.callData);
         require(target.calls() == 1, "target");
         require(account.approvedHash() == bytes32(0), "approval consumed");
+        require(account.approvedTarget() == address(0), "target cleared");
     }
 
     function testReplayAndWrongEntryPointRevert() public {
@@ -129,18 +152,84 @@ contract PQAccount4337Test {
         try ep.validate(account, op, h) { revert("replay accepted"); } catch {}
     }
 
+    function testFullBatchAndRootRotation() public {
+        uint256 deadline = block.timestamp + 1000;
+        for (uint256 i = 0; i < 4; i++) {
+            bytes32 h = keccak256(abi.encodePacked("batch userop", i));
+            bytes32 nr = i == 3 ? batch3Root : bytes32(0);
+            (PQAccount4337.PackedUserOperation memory op, ) = _buildOpFor(i, h, deadline, nr);
+            ep.validate(account, op, h);
+            ep.exec(account, op.callData);
+            require(target.calls() == i + 1, "target calls");
+            require(account.nonce() == i + 1, "nonce");
+            require(account.leafIndex() == (i + 1) % 4, "leaf");
+        }
+        require(account.currentRoot() == nextRoot, "root rotate");
+        require(account.nextRoot() == batch3Root, "next root");
+        require(account.leafIndex() == 0, "leaf reset");
+        require(account.nonce() == 4, "nonce 4");
+    }
+
     function testExecuteWithoutValidationReverts() public {
         bytes32 h = keccak256("userop-3");
         try ep.exec(account, abi.encodeWithSelector(Target.ping.selector)) {
             revert("exec without validation");
         } catch {}
+        h;
     }
 
-    function testAdminLockBlocksValidation() public {
+    function testTamperedExecutionAfterValidationReverts() public {
+        bytes32 h = keccak256("userop-tamper");
+        (PQAccount4337.PackedUserOperation memory op, ) = _buildOp(h, block.timestamp + 100, 0, bytes32(0));
+        ep.validate(account, op, h);
+        bytes memory tampered = abi.encodeWithSelector(
+            PQAccount4337.execute4337.selector, address(0x1234), uint256(0), abi.encodeWithSelector(Target.ping.selector)
+        );
+        try ep.exec(account, tampered) { revert("tampered target accepted"); } catch {}
+        require(target.calls() == 0, "target not called");
+        ep.exec(account, op.callData);
+        require(target.calls() == 1, "valid call still works");
+    }
+
+    function testWrongNonceAndSenderRejected() public {
+        bytes32 h = keccak256("userop-wrong-nonce");
+        (PQAccount4337.PackedUserOperation memory op, ) = _buildOp(h, block.timestamp + 100, 0, bytes32(0));
+        op.nonce = 7;
+        try ep.validate(account, op, h) { revert("wrong nonce accepted"); } catch {}
+        op.nonce = 0;
+        op.sender = address(0x1234);
+        try ep.validate(account, op, h) { revert("wrong sender accepted"); } catch {}
+    }
+
+    function testExpiredAndMalformedCallDataRejected() public {
+        bytes32 h = keccak256("userop-expired");
+        (PQAccount4337.PackedUserOperation memory op, ) = _buildOp(h, block.timestamp - 1, 0, bytes32(0));
+        try ep.validate(account, op, h) { revert("expired accepted"); } catch {}
+        bytes32 h2 = keccak256("userop-bad-selector");
+        (PQAccount4337.PackedUserOperation memory op2, ) = _buildOp(h2, block.timestamp + 100, 0, bytes32(0));
+        op2.callData = abi.encodeWithSelector(Target.ping.selector);
+        try ep.validate(account, op2, h2) { revert("bad selector accepted"); } catch {}
+    }
+
+    function testMissingAccountFundsForwarded() public {
+        vm.deal(address(account), 1 ether);
+        bytes32 h = keccak256("userop-funds");
+        (PQAccount4337.PackedUserOperation memory op, ) = _buildOp(h, block.timestamp + 100, 0, bytes32(0));
+        uint256 before = address(ep).balance;
+        ep.validateWithFunds(account, op, h, 0.25 ether);
+        require(address(ep).balance == before + 0.25 ether, "funds forwarded");
+    }
+
+    function testAdminLockBlocksValidationAndClearsApproval() public {
+        bytes32 h = keccak256("userop-4");
+        (PQAccount4337.PackedUserOperation memory op, ) = _buildOp(h, block.timestamp + 100, 0, bytes32(0));
+        ep.validate(account, op, h);
         vm.prank(address(0xBEEF));
         account.lock();
-        bytes32 h = keccak256("userop-4");
-        (PQAccount4337.PackedUserOperation memory op, ) = _buildOp(h, block.timestamp + 100, 1, bytes32(0));
-        try ep.validate(account, op, h) { revert("locked validation"); } catch {}
+        require(account.approvedHash() == bytes32(0), "approval cleared");
+        try ep.exec(account, op.callData) { revert("approved call survived lock"); } catch {}
+        bytes32 h2 = keccak256("userop-5");
+        (PQAccount4337.PackedUserOperation memory op2, ) = _buildOp(h2, block.timestamp + 100, 1, bytes32(0));
+        try ep.validate(account, op2, h2) { revert("locked validation"); } catch {}
     }
 }

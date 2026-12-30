@@ -40,7 +40,7 @@ Tests updated (`test/PQAccount4337.t.sol`).
 - `qg_final.py`: leaf = keccak256(raw publicKey) matches Solidity; state lock + pending_tx before broadcast.
 - `web/src/final.js`: selector/digest/encode/decode/proof/w16 vectors match Python.
 
-Total Foundry suite after fixes: 60 tests passing.
+Total Foundry suite after fixes: 65 tests passing.
 
 ## Finding 3 (High, fixed): web wallet deploy calldata had a double `0x` prefix, and leaf-rotation used the wrong new root
 

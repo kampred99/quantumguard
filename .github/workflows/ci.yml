@@ -21,6 +21,7 @@ jobs:
       - run: slither . --config-file slither.config.json
       - run: pip install halmos
       - run: halmos --contract WOTSDigitsFormal --loop 160
+      - run: halmos --contract PQAccountFinalFormal
 
   python:
     runs-on: ubuntu-latest
