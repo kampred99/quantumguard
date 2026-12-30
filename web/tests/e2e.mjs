@@ -14,6 +14,14 @@ const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
 const page = await ctx.newPage();
 page.on('console', (m) => { if (m.type() === 'error') errors.push(`${page.url()} ${m.text()}`); });
 page.on('pageerror', (e) => errors.push(`${page.url()} ${String(e)}`));
+// Keep the history-route check deterministic: the public explorer API is
+// rate-limited from shared CI runners, so force the checked-in snapshot path.
+await page.route('https://testnet.qmsscan.io/api**', (route) => route.fulfill({
+  status: 200,
+  contentType: 'application/json',
+  headers: { 'access-control-allow-origin': '*' },
+  body: JSON.stringify({ message: 'No transactions found', result: [] }),
+}));
 
 await page.goto(route(), { waitUntil: 'networkidle' });
 await page.waitForFunction(
