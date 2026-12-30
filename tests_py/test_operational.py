@@ -89,6 +89,43 @@ class MonitorWebhookTests(unittest.TestCase):
         self.assertEqual(received["body"]["report"]["account"], "0xabc")
 
 
+class RelayerMonitorTests(unittest.TestCase):
+    def _server(self, body):
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                data = json.dumps(body).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+            def log_message(self, *args):
+                return
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        self.addCleanup(lambda: (srv.shutdown(), srv.server_close()))
+        return f"http://127.0.0.1:{srv.server_address[1]}"
+
+    def test_healthy_relayer_has_no_alerts(self):
+        url = self._server({"ok": True, "account": "0xABC", "jobs": {"queued": 2, "failed": 0, "sent": 7}})
+        out = monitor_final.check_relayer(url, "0xabc", max_queued=10)
+        self.assertEqual(out["alerts"], [])
+        self.assertEqual(out["health"]["jobs"]["sent"], 7)
+
+    def test_relayer_failed_jobs_and_queue_alert(self):
+        url = self._server({"ok": True, "account": "0xABC", "jobs": {"queued": 25, "failed": 2}})
+        out = monitor_final.check_relayer(url, "0xabc", max_queued=10)
+        joined = " | ".join(out["alerts"])
+        self.assertIn("2 failed", joined)
+        self.assertIn("25 queued", joined)
+
+    def test_relayer_unreachable_alerts(self):
+        out = monitor_final.check_relayer("http://127.0.0.1:9", "0xabc", timeout=0.5)
+        self.assertTrue(out["alerts"])
+        self.assertIn("relayer health", out["alerts"][0])
+
+
 class TargetResolutionTests(unittest.TestCase):
     def test_fund_gas_uses_final_admin_and_v2_deployer(self):
         old = os.environ.pop("QG_RELAYER_ADDRESS", None)

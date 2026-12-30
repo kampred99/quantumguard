@@ -42,7 +42,7 @@ qg.py                # legacy v2 signer/deployer (w=8)
 qg_final.py          # PQAccountFinal CLI: deploy, verify, execute, recovery, lock
 keystore.py          # scrypt + AES-256-GCM state envelope and backups
 relayer.py           # HTTP relayer with SQLite queue, simulation, retry/backoff
-monitor_final.py     # live PQAccountFinal health check + webhook alerts
+monitor_final.py     # live PQAccountFinal health check + webhook + relayer health
 indexer.py           # normalized QMSScan transaction ledger
 scripts/             # deploy/verify, lock, gas top-up, offline backup, restore drill, load test
 web/                 # static multi-page site: /, /history/, /verify/, /wallet/, /security/, /docs/
@@ -103,10 +103,10 @@ python verify_account.py         # confirm local current+next keys == chain
 python qg.py execute --to 0x...  # authorise a call with a WOTS signature
 ```
 
-Contracts are covered by a Foundry suite (`forge test`, 59 tests, including a
+Contracts are covered by a Foundry suite (`forge test`, 60 tests, including a
 stateful action-sequence fuzz test, a gas budget test, 11 tests for the v3
 draft account and 6 tests for the Merkle multi-key draft) and the Python
-tooling by 51 unit tests
+tooling by 54 unit tests
 (`python -m unittest discover -s tests_py`). CI runs both, Slither static
 analysis, `npm audit`, the web build, differential WOTS vectors, Playwright e2e
 checks, axe-core accessibility checks and Lighthouse CI on every push.
@@ -151,7 +151,9 @@ It never sees the owner's WOTS secret.
 
 `python monitor_final.py` checks the live `PQAccountFinal` `final_state.json`
 (roots, leaf index, nonce, lock, pending deploy/tx, recovery proposal/delay,
-admin gas balance; exits 0/1/2) and can POST alerts to `QMS_ALERT_WEBHOOK`. `python monitor.py` checks RPC, contract code, both key hashes, lock state,
+admin gas balance; exits 0/1/2), can POST alerts to `QMS_ALERT_WEBHOOK`, and with
+`--relayer-url` / `QG_RELAYER_URL` checks relayer `/health` (unreachable, failed
+jobs, queue depth). `python monitor.py` checks RPC, contract code, both key hashes, lock state,
 pending transactions, and gas wallet balance. It exits 0 when healthy, 1 on
 alert, 2 on error, and can POST alerts to `QMS_ALERT_WEBHOOK`.
 

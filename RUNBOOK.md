@@ -45,10 +45,12 @@ Suggested cron on a host that holds the state:
 ```
 
 `monitor_final.py` accepts `--webhook` / `QMS_ALERT_WEBHOOK` and posts the
-JSON report when it exits 1 or 2. The daily backup job writes a timestamped
-encrypted copy under `~/quantumguard-backups`, verifies it by decrypting it,
-and rotates old copies (default keep 14). Run a restore drill after rotating a
-backup:
+JSON report when it exits 1 or 2. With `--relayer-url` / `QG_RELAYER_URL` and
+`--max-queued` (default 100) it also checks the relayer `/health` endpoint and
+alerts on unreachable health, failed jobs, account mismatch or queue depth.
+The daily backup job writes a timestamped encrypted copy under
+`~/quantumguard-backups`, verifies it by decrypting it, and rotates old copies
+(default keep 14). Run a restore drill after rotating a backup:
 
 ```bash
 python scripts/backup_offline.py --keep 14

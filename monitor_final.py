@@ -27,7 +27,29 @@ ABI = [
 
 def norm(h): return str(h).lower().replace("0x","")
 
-def check(state_path, min_balance):
+def check_relayer(url: str, expected_account: str | None = None,
+                  max_queued: int = 100, timeout: float = 5.0) -> dict:
+    out = {"url": url, "alerts": []}
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/health", timeout=timeout) as res:
+            body = json.loads(res.read())
+        out["health"] = body
+        if not body.get("ok"):
+            out["alerts"].append("relayer health is not ok")
+        if expected_account and str(body.get("account", "")).lower() != expected_account.lower():
+            out["alerts"].append("relayer account does not match live account")
+        jobs = body.get("jobs") or {}
+        if int(jobs.get("failed", 0)) > 0:
+            out["alerts"].append(f"relayer has {int(jobs['failed'])} failed job(s)")
+        if int(jobs.get("queued", 0)) > max_queued:
+            out["alerts"].append(f"relayer queue has {int(jobs['queued'])} queued jobs (max {max_queued})")
+    except Exception as exc:
+        out["error"] = str(exc)
+        out["alerts"].append(f"relayer health check failed: {exc}")
+    return out
+
+
+def check(state_path, min_balance, relayer_url: str | None = None, max_queued: int = 100):
     report={"timestamp":int(time.time()),"alerts":[],"checks":{}}
     try:
         state,_=keystore.load_state(state_path)
@@ -69,6 +91,10 @@ def check(state_path, min_balance):
         if abal<min_balance: report["alerts"].append(f"admin gas balance {abal:.4f} below {min_balance}")
     except Exception as e:
         report["checks"]["rpc"]=f"error: {e}"; return report,2
+    if relayer_url:
+        relayer_report = check_relayer(relayer_url, state.get("account"), max_queued)
+        report["relayer"] = relayer_report
+        report["alerts"].extend(relayer_report["alerts"])
     return report,(1 if report["alerts"] else 0)
 
 def notify(webhook: str, report: dict) -> None:
@@ -90,12 +116,14 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--min-balance", type=float, default=0.5)
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--webhook", default=os.environ.get("QMS_ALERT_WEBHOOK", ""))
+    ap.add_argument("--relayer-url", default=os.environ.get("QG_RELAYER_URL", ""))
+    ap.add_argument("--max-queued", type=int, default=100)
     return ap
 
 
 def main():
     args=build_parser().parse_args()
-    rep,code=check(args.state,args.min_balance)
+    rep,code=check(args.state,args.min_balance,args.relayer_url or None,args.max_queued)
     if args.json: print(json.dumps(rep,indent=2))
     else:
         label = {0: "OK", 1: "ALERT", 2: "ERROR"}[code]
