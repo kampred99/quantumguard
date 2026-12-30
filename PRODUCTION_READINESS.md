@@ -32,7 +32,7 @@ repository from what still blocks mainnet use.
 | P0 | Independent security audit of `PQAccountFinal`, Python tooling and browser wallet | Self-review is not sufficient for a contract holding funds |
 | P0 | Formal verification of the full digest binding, root rotation and recovery state machine (checksum proofs and invariant fuzz exist) | Removes trust in the implementation details |
 | P0 | Multisig or burned admin key | Current admin is a single EOA with permanent freeze power |
-| P0 | Verified offline copy of the encrypted backup on a second machine/media | Restore drill passes locally, but no second-device copy has been tested |
+| P0 | Verified offline copy of the encrypted backup on a second machine/offline media | Local + encrypted mirror on `G:\Airdrop\quantumguard-backups` both pass restore drill; still move a copy to a fully offline medium |
 | P0 | Recovery plan or explicit irreversible-account notice | Lost state locks funds forever; recovery contract path exists but operator backup/runbook is manual |
 | P0 | Mainnet deployment only after QMS mainnet is live and stable | Testnet state can be reset |
 | P1 | Real MetaMask/Rabby transaction run on a funded testnet account (connect, deploy, execute, recovery) | Extension injection/live read/verify is tested; the full approval flow and Rabby still need manual/mock-extension coverage |

@@ -21,6 +21,9 @@ ABI = [
  {"name":"nonce","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"uint256"}]},
  {"name":"locked","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"bool"}]},
  {"name":"admin","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"address"}]},
+ {"name":"height","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"uint8"}]},
+ {"name":"guardian1","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"address"}]},
+ {"name":"guardian2","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"address"}]},
  {"name":"recoveryProposedAt","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"uint256"}]},
  {"name":"recoveryDelay","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"uint256"}]},
 ]
@@ -68,10 +71,28 @@ def check(state_path, min_balance, relayer_url: str | None = None, max_queued: i
         cur=c.functions.currentRoot().call().hex(); nxt=c.functions.nextRoot().call().hex()
         leaf=c.functions.leafIndex().call(); nonce=c.functions.nonce().call()
         locked=c.functions.locked().call(); admin=c.functions.admin().call()
+        height=c.functions.height().call()
+        g1=c.functions.guardian1().call(); g2=c.functions.guardian2().call()
         rec=c.functions.recoveryProposedAt().call()
         delay=c.functions.recoveryDelay().call()
         report.update({"leaf_index":leaf,"nonce":nonce,"locked":locked,"admin":admin,
+                       "height":height,"guardian1":g1,"guardian2":g2,
                        "recovery_proposed_at":rec,"recovery_delay":delay})
+        config_checks = {
+            "admin": ("admin", str(admin).lower()),
+            "height": ("height", height),
+            "guardian1": ("guardian1", str(g1).lower()),
+            "guardian2": ("guardian2", str(g2).lower()),
+            "recovery_delay": ("recovery_delay", delay),
+        }
+        for label, (state_key, chain_value) in config_checks.items():
+            expected = state.get(state_key)
+            if expected is None:
+                continue
+            ok = str(expected).lower() == str(chain_value).lower() if isinstance(chain_value, str) else expected == chain_value
+            report["checks"][label] = ok
+            if not ok:
+                report["alerts"].append(f"{label} mismatch")
         if rec:
             report["recovery_ready_at"]=rec+delay
             report["recovery_ready"]=int(time.time())>=rec+delay

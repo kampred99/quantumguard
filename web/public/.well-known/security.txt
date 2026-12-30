@@ -1,0 +1,5 @@
+Contact: https://github.com/kampred99/quantumguard/security/advisories/new
+Expires: 2027-12-31T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://quantumguard-alpha.vercel.app/.well-known/security.txt
+Policy: https://github.com/kampred99/quantumguard/blob/main/SECURITY.md

@@ -163,8 +163,8 @@ targets only the configured account, applies a rate limit and optional API key.
 It never sees the owner's WOTS secret.
 
 `python monitor_final.py` checks the live `PQAccountFinal` `final_state.json`
-(roots, leaf index, nonce, lock, pending deploy/tx, recovery proposal/delay,
-admin gas balance; exits 0/1/2), can POST alerts to `QMS_ALERT_WEBHOOK`, and with
+(roots, leaf index, nonce, lock, pending deploy/tx, recovery proposal/delay, admin/guardian/height/delay config
+match and admin gas balance; exits 0/1/2), can POST alerts to `QMS_ALERT_WEBHOOK`, and with
 `--relayer-url` / `QG_RELAYER_URL` checks relayer `/health` (unreachable, failed
 jobs, queue depth). `python monitor.py` checks RPC, contract code, both key hashes, lock state,
 pending transactions, and gas wallet balance. It exits 0 when healthy, 1 on

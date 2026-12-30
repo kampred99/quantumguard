@@ -44,7 +44,7 @@ Suggested cron on a host that holds the state:
 45 3 * * * cd /opt/quantumguard && QG_PASSPHRASE_FILE=~/.secrets/quantumguard_state_passphrase /usr/bin/python3 scripts/backup_offline.py --keep 14 >> backup_offline.log 2>&1
 ```
 
-`monitor_final.py` accepts `--webhook` / `QMS_ALERT_WEBHOOK` and posts the
+`monitor_final.py` also compares on-chain admin, guardians, height and recovery delay with the local state. It accepts `--webhook` / `QMS_ALERT_WEBHOOK` and posts the
 JSON report when it exits 1 or 2. With `--relayer-url` / `QG_RELAYER_URL` and
 `--max-queued` (default 100) it also checks the relayer `/health` endpoint and
 alerts on unreachable health, failed jobs, account mismatch or queue depth.
