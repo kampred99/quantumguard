@@ -34,27 +34,41 @@ the limitations we state openly (one-time keys, gas, key management).
 
 ```
 contracts/
-  WOTSVerifier.sol   # WOTS (w=8) verification, keccak-only
-  PQAccount.sol      # account that executes calls after WOTS authorisation
-qg.py                # key generation, signing, deploy, execute (web3.py)
+  PQAccountFinal.sol # live v3 draft: w=16 WOTS, Merkle tree, deadline, admin, recovery
+  WOTS16Verifier.sol # w=16 verification, keccak-only
+  WOTSVerifier.sol   # legacy w=8 verifier
+  PQAccountV3.sol / PQAccountTree.sol / PQAccount4337.sol # draft components
+qg.py                # legacy v2 signer/deployer (w=8)
+qg_final.py          # PQAccountFinal CLI: deploy, verify, execute, recovery, lock
+keystore.py          # scrypt + AES-256-GCM state envelope and backups
+relayer.py           # HTTP relayer with SQLite queue, simulation, retry/backoff
+monitor_final.py     # live PQAccountFinal health check + webhook alerts
+indexer.py           # normalized QMSScan transaction ledger
+scripts/             # deploy/verify, lock, gas top-up, offline backup, restore drill, load test
+web/                 # static multi-page site: /, /history/, /verify/, /wallet/, /security/, /docs/
 build_compile.py     # reproducible compile + standard-JSON for verification
 verification.json    # compiler settings used by QMSScan
 ```
 
 ## Live transactions
 
-| Step | Tx | Gas |
-|---|---|---|
-| Deploy (verified, 189273) | `dfcd83a196482cea…` | 1,070,983 |
-| Execute leaf 0 (189274) | `c156d8e4fae7c986…` | 383,402 |
-| Execute leaf 1 (189353) | `31021dcc9c49eff7…` | 327,701 |
-| Execute leaf 1→2, demo video (197094) | `0x4fcf9da1a9f661c4…` | 365,514 |
-| Execute leaf 15 / root rotation (189380) | `3b692c0db6cdf869…` | 343,325 |
+The live `PQAccountFinal` account has **19 transactions** (1 deploy + 18
+authorised executes, 0 failed, 7,359,563 gas total); `nonce()` is 18 and
+`leafIndex()` is 2. Selected rows:
 
-Account `nonce()` advances and `currentKeyHash()` changes after every execute:
-the one-time key is burned and a pre-committed next key takes over.
+| Step | Block | Tx | Gas |
+|---|---|---|---|
+| Deploy (source verified) | 189273 | `dfcd83a196482cea…` | 1,070,983 |
+| Execute leaf 0→1 | 189274 | `c156d8e4fae7c986…` | 383,402 |
+| Execute leaf 1→2 | 189353 | `31021dcc9c49eff7…` | 327,701 |
+| Execute leaf 15 / root rotation | 189380 | `3b692c0db6cdf869…` | 343,325 |
+| Execute leaf 0→1 after rotation | 189690 | `b8ede0cd60090703…` | 393,487 |
+| Execute leaf 1→2, demo video | 197094 | `4fcf9da1a9f661c4…` | 365,514 |
 
-## Security (v2, 18 Dec 2026)
+Full live ledger: `https://quantumguard-alpha.vercel.app/history/` or
+`python indexer.py --out history.json` (defaults to `final_state.json`).
+
+## Security and evolution
 
 The first deployment stored the WOTS signing seed on-chain and left the
 next-key commitment outside the signed digest. Both are fixed in v2:
@@ -66,7 +80,10 @@ next-key commitment outside the signed digest. Both are fixed in v2:
   different next key
 - checksum is the standard base-256 checksum, and zero keys are rejected
 
-Details in `CRITICAL_FINDINGS.md`.
+The live `PQAccountFinal` draft adds w=16 WOTS, a height-4 Merkle tree of
+one-time keys with root rotation, a deadline in the digest, an explicit admin
+(lock-only) and 2-guardian timelocked recovery. Details in
+`CRITICAL_FINDINGS.md`, `AUDIT.md` and `V3_PLAN.md`.
 
 ## Demo video
 
@@ -89,7 +106,7 @@ python qg.py execute --to 0x...  # authorise a call with a WOTS signature
 Contracts are covered by a Foundry suite (`forge test`, 59 tests, including a
 stateful action-sequence fuzz test, a gas budget test, 11 tests for the v3
 draft account and 6 tests for the Merkle multi-key draft) and the Python
-tooling by 42 unit tests
+tooling by 51 unit tests
 (`python -m unittest discover -s tests_py`). CI runs both, Slither static
 analysis, `npm audit`, the web build, differential WOTS vectors, Playwright e2e
 checks, axe-core accessibility checks and Lighthouse CI on every push.
@@ -165,12 +182,14 @@ try each endpoint in order.
 ## Web demo
 
 `web/` is a static multi-page Vite site for QMS Testnet 2: `/` for the live
-contract overview, `/verify/` for the transaction verifier, `/wallet/` for the
-draft wallet with transaction history and recovery countdown, `/security/` for
-reports and limitations, and `/docs/` for the WOTS explanation, practice signer
-and CLI commands. It reads the live contract from the public RPC, reads wallet
-history from the QMSScan explorer API, runs the WOTS signer in a Web Worker,
-and verifies recorded `execute` transactions in the browser.
+contract overview, `/history/` for the full public transaction ledger,
+`/verify/` for the transaction verifier, `/wallet/` for the draft wallet with
+transaction history and recovery countdown, `/security/` for reports and
+limitations, and `/docs/` for the WOTS explanation, practice signer and CLI
+commands. It reads the live contract from the public RPC, reads transaction
+history from the QMSScan explorer API with a `history.json` snapshot fallback,
+runs the WOTS signer in a Web Worker, and verifies recorded `execute`
+transactions in the browser.
 
 ```bash
 cd web && npm install && npm run build   # output dist/
@@ -180,11 +199,13 @@ Cloudflare Pages settings and headers are in `web/README.md`.
 
 ## Limitations
 
-- **One-time keys.** WOTS signs one digest per key. `PQAccount` rotates keys
-  after every use; reuse would allow forgery. Production systems need an XMSS
-  tree or a stateless scheme (SPHINCS+).
-- **Gas.** ~1.8M per authorisation, about 5% of a QMS block. Fine for a
-  preview, too heavy for routine high-frequency use.
+- **One-time keys.** WOTS signs one digest per key. `PQAccountFinal` consumes
+  one Merkle leaf per execute and rotates the root after the last leaf; reuse
+  would allow forgery. Production systems need a larger tree or a stateless
+  scheme (SPHINCS+).
+- **Gas.** ~330k–400k per w=16 execute on the live height-4 account (the
+  early w=8 v2 build was ~1.8M). Fine for a preview, still heavy for routine
+  high-frequency use.
 - **Not a protocol feature.** QMS v1 has no native PQ accounts or finality
   layer. This runs entirely in user contracts.
 - **Not audited.** Testnet demonstration only.

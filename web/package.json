@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:vectors": "node tests/vectors.mjs && node tests/final.mjs && node tests/keystore.mjs && node tests/helpers.mjs",
+    "test:vectors": "node tests/vectors.mjs && node tests/final.mjs && node tests/keystore.mjs && node tests/helpers.mjs && node tests/history.mjs",
     "test:e2e": "node tests/e2e.mjs && node tests/wallet-e2e.mjs",
     "test:a11y": "node tests/a11y.mjs",
     "test:lighthouse": "lhci autorun",

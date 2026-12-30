@@ -1,4 +1,5 @@
 import { initWalletUI } from './wallet.js';
+import { initHistory } from './history.js';
 import { decodeExecuteFinal, verifyFinalExecute } from './final.js';
 import {
   ACCOUNT,
@@ -459,6 +460,7 @@ function init() {
   if (verifyForm) verifyForm.addEventListener('submit', verifyTransaction);
   if ($('#live-status')) loadLive();
   if ($('#wallet-status')) initWalletUI();
+  if ($('#history-status')) initHistory();
 }
 
 init();

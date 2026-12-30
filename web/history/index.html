@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Public history · QuantumGuard</title>
+  <meta name="description" content="Full public transaction history of the live QuantumGuard PQAccountFinal contract on QMS Testnet 2." />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#f4efe3" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="canonical" href="https://quantumguard-alpha.vercel.app/history/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="sheet header-inner">
+      <a class="wordmark" href="/">QuantumGuard</a>
+      <nav aria-label="Primary">
+        <a href="/">Overview</a>
+        <a href="/history/" aria-current="page">History</a>
+        <a href="/verify/">Verify</a>
+        <a href="/wallet/">Wallet</a>
+        <a href="/security/">Security</a>
+        <a href="/docs/">Docs</a>
+        <a href="https://github.com/kampred99/quantumguard" rel="noopener">Source</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="sheet page-head">
+      <p class="meta">Public ledger · QMS Testnet 2 · chain 19480</p>
+      <h1>Every transaction on the live account.</h1>
+      <p class="lede">
+        The browser reads the QMSScan explorer API for <span class="mono-inline">0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f</span>, normalizes every row and falls back to the checked-in <span class="mono-inline">history.json</span> snapshot when the explorer is unavailable.
+      </p>
+    </section>
+
+    <section class="sheet section" id="history" aria-labelledby="history-title">
+      <div class="section-head">
+        <h2 id="history-title">Full transaction ledger</h2>
+        <p class="section-intro">Newest first. Click any hash to open the transaction on QMSScan.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Account history</h3>
+          <button class="btn btn-quiet" type="button" id="history-refresh">Refresh history</button>
+        </div>
+        <p class="status-line" id="history-status" role="status" aria-live="polite">Reading transaction history…</p>
+        <dl class="data-list" id="history-summary" hidden>
+          <div><dt>Account</dt><dd class="mono-wrap" id="history-account">…</dd></div>
+          <div><dt>Transactions</dt><dd id="history-count">…</dd></div>
+          <div><dt>Failed</dt><dd id="history-failed">…</dd></div>
+          <div><dt>Total gas used</dt><dd id="history-gas">…</dd></div>
+          <div><dt>Block range</dt><dd id="history-range">…</dd></div>
+          <div><dt>Data source</dt><dd id="history-source">…</dd></div>
+        </dl>
+        <ol class="ledger history-ledger" id="history-list"></ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="sheet footer-inner">
+      <p class="footer-mark">QuantumGuard</p>
+      <p class="footer-note">Runs on QMS Testnet 2. Testnet prototype, self-reviewed, not audited.</p>
+      <nav aria-label="Project links">
+        <a href="https://github.com/kampred99/quantumguard" rel="noopener">Repository</a>
+        <a href="https://testnet.qmsscan.io/address/0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f" rel="noopener">Contract on QMSScan</a>
+        <a href="/security/">Security report</a>
+      </nav>
+    </div>
+  </footer>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -22,7 +22,15 @@ await page.waitForFunction(
 );
 const liveStatus = await page.innerText('#live-status');
 check('live chain read', liveStatus.startsWith('Read from the chain'), liveStatus);
-check('home links to all routes', await page.locator('header a[href="/verify/"], header a[href="/wallet/"], header a[href="/security/"], header a[href="/docs/"]').count() === 4);
+check('home links to all routes', await page.locator('header a[href="/history/"], header a[href="/verify/"], header a[href="/wallet/"], header a[href="/security/"], header a[href="/docs/"]').count() === 5);
+
+await page.goto(route('history/'), { waitUntil: 'networkidle' });
+await page.waitForFunction(() => document.querySelectorAll('#history-list li').length >= 19, { timeout: 30000 });
+const historyCount = await page.locator('#history-list li').count();
+const historySummary = await page.innerText('#history-summary');
+check('public history loads full ledger', historyCount >= 19, `${historyCount} rows`);
+check('history summary shows account and gas', historySummary.toLowerCase().includes('0x998cd3e6540bd9edf2ead2216b25203d1e15017f') && /[0-9],[0-9]{3},[0-9]{3}/.test(historySummary), historySummary.replace(/\s+/g, ' ').slice(0, 160));
+check('history shows deploy kind', (await page.locator('#history-list .ledger-kind').allTextContents()).includes('Deploy'));
 
 await page.goto(route('verify/'), { waitUntil: 'networkidle' });
 await page.click('#verify-btn');
@@ -44,7 +52,7 @@ check('browser WOTS signer verifies locally', (await page.innerText('#out-verify
 check('34 chain cells rendered', (await page.locator('#chain-grid .cell').count()) === 34);
 check('2 checksum cells marked', (await page.locator('#chain-grid .cell.is-checksum').count()) === 2);
 
-for (const path of ['security/', 'wallet/']) {
+for (const path of ['security/', 'wallet/', 'history/']) {
   await page.goto(route(path), { waitUntil: 'networkidle' });
   check(`${path} renders main content`, (await page.locator('main h1').count()) === 1);
 }
@@ -57,7 +65,7 @@ check('no browser console errors', errors.length === 0, errors.slice(0, 2).join(
 
 const mctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const mp = await mctx.newPage();
-for (const path of ['', 'verify/', 'wallet/', 'security/', 'docs/']) {
+for (const path of ['', 'history/', 'verify/', 'wallet/', 'security/', 'docs/']) {
   await mp.goto(route(path), { waitUntil: 'networkidle' });
   await mp.waitForTimeout(800);
   const dims = await mp.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));

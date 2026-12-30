@@ -130,9 +130,10 @@ class Relayer:
     def relay(self, payload: dict) -> dict:
         if self.mode == "final":
             req = validate_final_request(payload)
+            proof = [p.to_bytes(32, "big") for p in req["proof"]]
             tx = self.contract.functions.execute(
                 req["target"], req["value"], req["data"], req["nonce"], req["deadline"], req["idx"],
-                req["signature"], req["public_key"], req["proof"], req["new_next"],
+                req["signature"], req["public_key"], proof, req["new_next"],
             ).build_transaction({
                 "from": self.acct.address,
                 "nonce": self.w3.eth.get_transaction_count(self.acct.address),

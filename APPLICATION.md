@@ -1,6 +1,24 @@
-# QMS Builder Program — application draft (Cohort 1)
+# QMS Builder Program — application draft (Cohort 2)
 
-Copy-paste each block into the matching form field. Text is English.
+Copy each block into the matching form field. Text is English.
+Personal fields marked **_(fill in)_** are the only values not stored in the repo.
+
+---
+
+## Facts to reuse everywhere
+
+| Field | Value |
+|---|---|
+| Project | QuantumGuard |
+| Live contract (QMS Testnet 2, chain 19480) | `0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f` — source verified on QMSScan |
+| Live web app | `https://quantumguard-alpha.vercel.app/` (`/history/`, `/verify/`, `/wallet/`, `/security/`, `/docs/`) |
+| Repo (MIT) | `https://github.com/kampred99/quantumguard` |
+| On-chain activity | 19 transactions: 1 deploy + 18 authorised executes, 0 failed, 7,359,563 total gas |
+| Current state | `nonce = 18`, `leafIndex = 2`, height-4 Merkle tree, unlocked |
+| Deploy tx | `0xdfcd83a196482cea73427ce1994941861381d484f47e1c3bcaae38d1bf969b65` — block 189273, 1,070,983 gas |
+| Latest demo execute | `0x4fcf9da1a9f661c44be7c0b627129434a21b3ef1cca7011819ce19bf51ec4bd7` — block 197094, 365,514 gas |
+| Demo video | `https://github.com/kampred99/quantumguard/blob/main/demo/video/quantumguard-demo.mp4` |
+| Explorer | `https://testnet.qmsscan.io/address/0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f` |
 
 ---
 
@@ -8,25 +26,25 @@ Copy-paste each block into the matching form field. Text is English.
 
 | Field | Value |
 |---|---|
-| Name or nickname | _(your name)_ |
-| Email | _(your email)_ |
-| Discord handle | _(your handle)_ |
-| X handle | _(project or personal X handle)_ |
-| Founder 1 — name | _(your name)_ |
+| Name or nickname | _(fill in)_ |
+| Email | _(fill in)_ |
+| Discord handle | _(fill in)_ |
+| X handle | _(fill in)_ |
+| Founder 1 — name | _(fill in)_ |
 | Founder 1 — role | Founder / Engineer |
-| Founder 1 — link | `https://github.com/<your-handle>/quantumguard` |
+| Founder 1 — link | `https://github.com/kampred99/quantumguard` |
 | Are the founders publicly identifiable? | **Partially** |
 
-**Relevant experience and past projects (max 80 words):**
+**Relevant experience and past projects (max 400 chars / 80 words):**
 
-> I build and operate EVM infrastructure end to end: deployment pipelines,
-> automated verification, and multi-wallet testnet operations at scale
-> (50+ verified contracts, 900+ transactions, zero failed runs). I have written
-> signing and verification libraries from scratch and run them against live
-> networks. QuantumGuard is my first post-quantum implementation: a hash-based
-> signature scheme verified on-chain and shipped to QMS Testnet, with source
-> verification and reproducible builds.
-> **Links:** `github.com/<handle>/quantumguard`
+```
+I build and operate EVM infrastructure end to end: deployment pipelines,
+automated source verification, and multi-wallet testnet operations (50+ verified
+contracts, 900+ on-chain transactions). I wrote the WOTS signing and verification
+libraries from scratch, shipped them on QMS Testnet 2, and found and fixed two
+critical flaws in my own first design. I measured QMS v1 constraints (KZG
+precompile inactive) before choosing hash-based signatures.
+```
 
 ---
 
@@ -36,37 +54,52 @@ Copy-paste each block into the matching form field. Text is English.
 
 **One-line description:**
 
-> A working post-quantum account on QMS Testnet — transactions authorised by
-> hash-based signatures instead of ECDSA.
+```
+A minimal, verifiable post-quantum account on QMS Testnet 2: transactions are authorised by hash-based one-time signatures (WOTS) instead of ECDSA.
+```
 
 **What it does (short):**
 
-> QuantumGuard demonstrates the migration QMS describes for v1: an account whose
-> ownership is proved with a post-quantum signature rather than an ECDSA private
-> key. It is a live contract on QMS Testnet, verified on QMSScan, where each
-> transaction consumes a one-time hash-based key and rotates to the next one.
+```
+QuantumGuard is a working reference for the post-quantum account migration QMS
+describes for v1. Ownership is proved with a hash-based (WOTS, w=16) signature;
+every execute() burns the current one-time key, verifies a Merkle proof against
+the committed root, advances the leaf index, and rotates the root after the last
+leaf. The action digest binds chainId, account, target, value, calldata hash,
+nonce, deadline, leaf index, currentRoot and newNextRoot. No secret is stored
+on-chain: verification runs on 67 public hash chains using keccak256.
 
-**Why QMS (this is the field they weight):**
+The live PQAccountFinal contract adds deadline expiry, an explicit admin
+(lock-only, no fund access) and 2-guardian timelocked recovery. It is deployed
+and source-verified on QMS Testnet 2 with 19 real transactions, plus a static
+web verifier, draft wallet, public history page and full test/CI suite.
+```
 
-> QMS is the only L1 we found that treats post-quantum as a protocol-level
-> default rather than an add-on. But QMS v0.1 has no PQ execution yet, and that
-> gap is exactly where builders can help: QuantumGuard validates a concrete
-> account-migration path today, inside the EVM that QMS already runs. It gives
-> the core team a working reference implementation, and the community an
-> understandable answer to "what does a PQ account actually look like?" Before
-> shipping we verified the constraints that make this non-obvious: QMS v0.1
-> rejects blob transactions, so the KZG precompile is inactive and lattice
-> schemes cannot be verified on-chain — hash-based signatures are the only
-> post-quantum family that works here. We measured real gas (~1.8M per
-> authorisation) rather than guessing.
+**Why QMS:**
 
-**Current status:** Live on testnet — deployed, source verified, multiple
-authorised executions, key rotation confirmed on-chain.
+```
+QMS is building post-quantum infrastructure at protocol level, while on v1 the
+KZG precompile is still inactive — so lattice schemes such as ML-DSA cannot be
+verified on-chain today. I measured this instead of assuming it and chose the
+only post-quantum family that works inside the EVM QMS already runs: hash-based.
+
+QuantumGuard gives the core team a small, auditable reference and real measured
+numbers: ~330k–400k gas per authorised call on the live w=16 height-4 account
+(roughly 1% of a QMS block), a 3.48× reduction versus the first w=8 build. I
+also found and fixed two critical design flaws in my own first build (signing
+seed stored on-chain; next-key commitment outside the signed digest) and
+published the PoC and patches — useful lessons for any hash-based account on QMS.
+```
+
+**Current status:** Live on testnet — deployed, source verified, 18 authorised
+executions including a full Merkle root rotation, public history page, browser
+wallet and verifier, monitoring, encrypted backups and CI.
 
 **Links:**
-- Repo: `github.com/<handle>/quantumguard`
+- Repo: `https://github.com/kampred99/quantumguard`
+- Web app: `https://quantumguard-alpha.vercel.app/`
 - Contract: `https://testnet.qmsscan.io/address/0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f`
-- Demo video: _(record a 60–90s screen capture: deploy, sign, execute, key rotates)_
+- Demo video: `https://github.com/kampred99/quantumguard/blob/main/demo/video/quantumguard-demo.mp4`
 
 **Category:** Infrastructure / developer tooling / account security
 
@@ -76,17 +109,28 @@ authorised executions, key rotation confirmed on-chain.
 
 **What we have shipped:**
 
-> 3 live transactions on QMS Testnet (1 deploy + 2 authorised executions), source
-> verified on QMSScan, reproducible build script, signature library with a
-> 20-iteration self-test including tamper rejection.
+```
+On QMS Testnet 2: source-verified PQAccountFinal contract (0x998CD3e6…017f) with
+19 successful transactions (1 deploy + 18 executes, 0 failed, 7.36M gas total),
+verified w=16 WOTS + height-4 Merkle tree root rotation, deadline, admin and
+2-guardian recovery. Live static web app with public transaction history,
+transaction verifier, draft wallet (encrypted browser keystore, recovery
+countdown, explorer history) and docs. Tooling includes encrypted state and
+backups with restore drill, monitoring, gas top-up check, persistent relayer
+queue with retry/backoff and Anvil integration tests. Tests: 59 Foundry,
+51 Python, browser e2e/a11y/Lighthouse, plus Slither and Halmos in CI. Draft
+ERC-4337 adapter contract is included.
+```
 
-**Users:** 0 external users so far — this is a pre-launch infrastructure demo.
+**Users:** 0 external users yet — pre-launch infrastructure, tested with my own
+testnet wallets and browser wallets.
 **Funding:** none.
 **Team size:** 1.
 
-**Honest framing:** we would rather show a small number of real, verifiable
-transactions than projected user counts. The metric we intend to report in 90
-days is *accounts upgraded*, not followers.
+**Honest framing:** I would rather show verifiable transactions and honest gas
+numbers than projected user counts. The metric I intend to report in 90 days is
+*accounts upgraded* and PQ-signed actions executed through the demo, not
+followers.
 
 ---
 
@@ -104,42 +148,50 @@ days is *accounts upgraded*, not followers.
 
 **Anything else we should know:**
 
-> We are deliberately not claiming to be a PQ protocol implementation. QMS v0.1
-> has no finality layer and no native PQ accounts; QuantumGuard runs entirely in
-> user contracts. The value is in the migration pattern and the measured
-> constraints, both of which we can hand to the core team immediately.
+```
+Scope note: QMS v1 has no native PQ accounts or finality layer; QuantumGuard
+runs entirely in user contracts. The value is the migration pattern, the
+measured constraints, and the security lessons (two critical flaws found and
+fixed before anyone relied on the design), all of which the core team can reuse
+immediately. The contract is a self-reviewed testnet draft, not audited yet.
+```
 
 ---
 
-## 90-day plan (paste into Step 3 or Step 4 if there is a free-text box)
+## 90-day plan
 
 **Weeks 1–4 — done before applying**
-- WOTS (w=8) verifier in Solidity, keccak-only
-- `PQAccount` with one-time key rotation and replay protection
-- Deploy + verify on QMS Testnet, two authorised executions confirmed
+- WOTS w=8 → w=16 verifier and PQAccount rotation on QMS Testnet 2
+- v2 security fixes, threat model, gas study, encrypted keystore and monitoring
+- PQAccountFinal draft: w=16 + Merkle tree + deadline + admin + guardian recovery
+- Foundry, Python, browser and Anvil/relayer e2e suites; Slither and Halmos in CI
+- Public web app with history, verifier, draft wallet and security docs
 
 **Weeks 5–8 — make it usable**
-- Web demo: connect wallet → show current ECDSA key → upgrade to a PQ-authorised
-  account → sign an action with a WOTS key in the browser
-- Side-by-side key/security comparison page (ECDSA vs WOTS vs ML-DSA vs SPHINCS+)
-- Reduce verification gas (batch hash steps, calldata packing)
+- Real MetaMask/Rabby transaction flow on a funded testnet account; publish
+  guide and record results
+- External review/audit of PQAccountFinal and wallet; apply findings
+- More public status/alerting, webhook alerts, top-up automation with custody
+  separation
+- Small user testing round with QMS builders
 
 **Weeks 9–12 — make it real**
+- Multisig or burned admin, verified offline backup copy, documented recovery
 - Target: 100 testnet accounts upgraded, each performing at least one PQ-signed
   action
-- Publish the gas and failure numbers openly
+- Publish gas and failure numbers openly
 - Submit as a QMS docs example and "Built on QMS" showcase entry
 
-**Success looks like:** a developer can explain, using our demo, why QMS's
-post-quantum direction matters and what upgrading an account actually costs.
+**Success looks like:** a developer can use the demo to see what upgrading an
+account costs, how recovery works, and why QMS's post-quantum direction matters.
 
 ---
 
 ## Pre-submit checklist
 
+- [ ] Personal fields filled in: name, email, Discord, X handle
 - [ ] GitHub repo public, README renders, LICENSE present
-- [ ] Contract verified on QMSScan (done)
-- [ ] 60–90s demo video recorded
-- [ ] X post announcing the demo, linking repo + contract
-- [ ] Personal X handle active and consistent with the repo
-- [ ] Email and Discord handle double-checked
+- [x] Contract verified on QMSScan and public web app live
+- [x] 60–90s demo video recorded
+- [ ] X post announcing the demo, linking repo + contract + web app
+- [ ] Final review of links and personal handles

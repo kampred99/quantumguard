@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 
 const BASE = new URL(process.env.QG_WEB_URL || 'http://127.0.0.1:4173/');
-const routes = ['', 'verify/', 'wallet/', 'security/', 'docs/'];
+const routes = ['', 'history/', 'verify/', 'wallet/', 'security/', 'docs/'];
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 let failures = 0;
 

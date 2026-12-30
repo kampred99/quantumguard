@@ -69,3 +69,4 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python tests_e2e/anvil_e2e.py
+      - run: python tests_e2e/relayer_anvil_e2e.py

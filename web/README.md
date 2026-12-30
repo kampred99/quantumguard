@@ -11,6 +11,7 @@ Routes:
 | Route | Content |
 |---|---|
 | `/` | Landing, live contract state, selected transaction ledger |
+| `/history/` | Full public transaction ledger from QMSScan API with history.json fallback |
 | `/verify/` | Transaction verifier (calldata, digest, w=16 signature, Merkle proof) |
 | `/wallet/` | Draft wallet, encrypted local keystore, recovery countdown, tx history, MetaMask/faucet guide |
 | `/security/` | Reports, threat model, production status, limitations |
@@ -23,7 +24,7 @@ No backend and no functions. Optional build-time variable `VITE_QMS_RPC` takes a
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm run build      # outputs dist/ with five static routes
+npm run build      # outputs dist/ with six static routes
 npm run preview    # serve dist/
 
 npm run test:vectors

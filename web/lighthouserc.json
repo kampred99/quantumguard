@@ -5,6 +5,7 @@
       "startServerReadyPattern": "Local:",
       "url": [
         "http://127.0.0.1:4173/",
+        "http://127.0.0.1:4173/history/",
         "http://127.0.0.1:4173/verify/",
         "http://127.0.0.1:4173/wallet/",
         "http://127.0.0.1:4173/security/",

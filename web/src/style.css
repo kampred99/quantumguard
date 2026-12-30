@@ -902,3 +902,11 @@ input[type="text"]:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.history-ledger {
+  margin-top: 18px;
+}
+
+.history-ledger .ledger-note {
+  overflow-wrap: anywhere;
+}

@@ -10,6 +10,7 @@ export default defineConfig({
         wallet: resolve(import.meta.dirname, 'wallet/index.html'),
         security: resolve(import.meta.dirname, 'security/index.html'),
         docs: resolve(import.meta.dirname, 'docs/index.html'),
+        history: resolve(import.meta.dirname, 'history/index.html'),
       },
     },
   },
