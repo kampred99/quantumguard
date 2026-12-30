@@ -121,7 +121,10 @@ python scripts/deploy_verify.py            # deploy + QMSScan source verificatio
 python scripts/deploy_verify.py --verify-only
 python scripts/lock.py                     # freeze with deployer key (irreversible)
 python relayer.py --port 8787              # HTTP relay API, simulation before send
-python scripts/fund_gas.py --min 0.5 --amount 1.0 --dry-run   # gas wallet top-up
+python scripts/fund_gas.py --min 0.5 --amount 1.0 --dry-run   # gas wallet top-up (final admin default)
+python scripts/backup_offline.py --keep 14 # verified encrypted backup + rotation
+python scripts/restore_drill.py --backup ~/quantumguard-backups/final_state-<ts>.json --state final_state.json
+python scripts/relayer_loadtest.py --jobs 200 --workers 20 --fault-topup 1 --fault-relay 1
 ```
 
 `relayer.py` exposes `POST /relay` for pre-signed `execute` requests. It pays
@@ -130,13 +133,14 @@ targets only the configured account, applies a rate limit and optional API key.
 It never sees the owner's WOTS secret.
 
 `python monitor_final.py` checks the live `PQAccountFinal` `final_state.json`
-(roots, leaf index, nonce, lock, pending deploy/tx, recovery proposal, admin
-gas balance; exits 0/1/2). `python monitor.py` checks RPC, contract code, both key hashes, lock state,
+(roots, leaf index, nonce, lock, pending deploy/tx, recovery proposal/delay,
+admin gas balance; exits 0/1/2) and can POST alerts to `QMS_ALERT_WEBHOOK`. `python monitor.py` checks RPC, contract code, both key hashes, lock state,
 pending transactions, and gas wallet balance. It exits 0 when healthy, 1 on
 alert, 2 on error, and can POST alerts to `QMS_ALERT_WEBHOOK`.
 
 `python indexer.py --out history.json` builds a normalized transaction ledger
-from the QMSScan explorer API.
+from the QMSScan explorer API; it defaults to `final_state.json`
+(`QG_FINAL_STATE` / `--state` override) and falls back to `account_state.json`.
 
 Set `QMS_RPC` to a comma-separated list (for example
 `https://primary,https://backup`) and the Python tooling, web build, and monitor

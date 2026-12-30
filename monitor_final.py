@@ -22,6 +22,7 @@ ABI = [
  {"name":"locked","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"bool"}]},
  {"name":"admin","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"address"}]},
  {"name":"recoveryProposedAt","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"uint256"}]},
+ {"name":"recoveryDelay","type":"function","stateMutability":"view","inputs":[],"outputs":[{"type":"uint256"}]},
 ]
 
 def norm(h): return str(h).lower().replace("0x","")
@@ -46,7 +47,12 @@ def check(state_path, min_balance):
         leaf=c.functions.leafIndex().call(); nonce=c.functions.nonce().call()
         locked=c.functions.locked().call(); admin=c.functions.admin().call()
         rec=c.functions.recoveryProposedAt().call()
-        report.update({"leaf_index":leaf,"nonce":nonce,"locked":locked,"admin":admin,"recovery_proposed_at":rec})
+        delay=c.functions.recoveryDelay().call()
+        report.update({"leaf_index":leaf,"nonce":nonce,"locked":locked,"admin":admin,
+                       "recovery_proposed_at":rec,"recovery_delay":delay})
+        if rec:
+            report["recovery_ready_at"]=rec+delay
+            report["recovery_ready"]=int(time.time())>=rec+delay
         report["checks"]["current_root"]=norm(cur)==norm(state["root"])
         report["checks"]["next_root"]=norm(nxt)==norm(state["next_root"])
         report["checks"]["leaf_index"]=leaf==state["leaf_index"]
@@ -65,17 +71,37 @@ def check(state_path, min_balance):
         report["checks"]["rpc"]=f"error: {e}"; return report,2
     return report,(1 if report["alerts"] else 0)
 
-def main():
+def notify(webhook: str, report: dict) -> None:
+    payload = json.dumps({
+        "text": "QuantumGuard final alert: " + "; ".join(report.get("alerts", [])),
+        "report": report,
+    }).encode()
+    req = urllib.request.Request(webhook, data=payload,
+                                 headers={"content-type": "application/json"}, method="POST")
+    try:
+        urllib.request.urlopen(req, timeout=10).read()
+    except Exception as exc:
+        print(f"webhook failed: {exc}", file=sys.stderr)
+
+
+def build_parser() -> argparse.ArgumentParser:
     ap=argparse.ArgumentParser()
     ap.add_argument("--state", default=os.environ.get("QG_FINAL_STATE", str(ROOT/"final_state.json")))
     ap.add_argument("--min-balance", type=float, default=0.5)
     ap.add_argument("--json", action="store_true")
-    args=ap.parse_args()
+    ap.add_argument("--webhook", default=os.environ.get("QMS_ALERT_WEBHOOK", ""))
+    return ap
+
+
+def main():
+    args=build_parser().parse_args()
     rep,code=check(args.state,args.min_balance)
     if args.json: print(json.dumps(rep,indent=2))
     else:
         label = {0: "OK", 1: "ALERT", 2: "ERROR"}[code]
         print(f"[{label}] account={rep.get('account')} nonce={rep.get('nonce')} leaf={rep.get('leaf_index')} block={rep.get('block')}")
         for a in rep["alerts"]: print("  alert:",a)
+    if code != 0 and args.webhook:
+        notify(args.webhook, rep)
     return code
 if __name__=="__main__": sys.exit(main())

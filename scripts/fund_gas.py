@@ -31,9 +31,30 @@ def plan_topup(balance: float, minimum: float, amount: float) -> float:
     return float(amount)
 
 
+def default_state_path() -> Path:
+    env = os.environ.get("QG_FUND_STATE") or os.environ.get("QG_FINAL_STATE")
+    if env:
+        return Path(env)
+    final = ROOT / "final_state.json"
+    return final if final.exists() else ROOT / "account_state.json"
+
+
+def resolve_target(explicit: str | None = None, state_path: str | Path | None = None) -> str:
+    """Pick the gas wallet: explicit/env address, else state admin (final) or deployer (v2)."""
+    target = explicit or os.environ.get("QG_RELAYER_ADDRESS")
+    if not target:
+        path = Path(state_path) if state_path else default_state_path()
+        state, _ = keystore.load_state(path)
+        target = state.get("admin") or state.get("deployer")
+        if not target:
+            raise SystemExit(f"no admin/deployer in {path}; pass --to or set QG_RELAYER_ADDRESS")
+    return qg.Web3.to_checksum_address(target)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--to", default=None, help="gas wallet (default: state deployer or QG_RELAYER_ADDRESS)")
+    ap.add_argument("--to", default=None, help="gas wallet (default: state admin/deployer or QG_RELAYER_ADDRESS)")
+    ap.add_argument("--state", default=None, help="state file (default: final_state.json if present, else account_state.json)")
     ap.add_argument("--min", type=float, default=0.5)
     ap.add_argument("--amount", type=float, default=1.0)
     ap.add_argument("--keyfile", default="treasury.key")
@@ -41,11 +62,7 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
-    target = args.to or os.environ.get("QG_RELAYER_ADDRESS")
-    if not target:
-        state, _ = keystore.load_state(ROOT / "account_state.json")
-        target = state["deployer"]
-    target = qg.Web3.to_checksum_address(target)
+    target = resolve_target(args.to, args.state)
 
     w3 = qg.w3conn(args.proxy)
     balance = w3.eth.get_balance(target) / 1e18

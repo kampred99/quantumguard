@@ -29,7 +29,8 @@ QMS_ALERT_WEBHOOK=https://hooks.example/... python monitor.py
 Transaction history for dashboards or audits:
 
 ```bash
-python indexer.py --out history.json
+python indexer.py --out history.json                 # defaults to final_state.json
+python indexer.py --state account_state.json --out history.json
 ```
 
 Exit 1 means at least one alert was raised: account locked, wrong key hash,
@@ -39,7 +40,19 @@ Keep at least 0.5 QMS in the gas wallet; automated top-up is not implemented.
 Suggested cron on a host that holds the state:
 
 ```cron
-*/15 * * * * cd /opt/quantumguard && /usr/bin/flock -n /tmp/qg.lock python3 monitor.py >> monitor.log 2>&1
+*/15 * * * * cd /opt/quantumguard && /usr/bin/flock -n /tmp/qg.lock python3 monitor_final.py >> monitor.log 2>&1
+45 3 * * * cd /opt/quantumguard && QG_PASSPHRASE_FILE=~/.secrets/quantumguard_state_passphrase /usr/bin/python3 scripts/backup_offline.py --keep 14 >> backup_offline.log 2>&1
+```
+
+`monitor_final.py` accepts `--webhook` / `QMS_ALERT_WEBHOOK` and posts the
+JSON report when it exits 1 or 2. The daily backup job writes a timestamped
+encrypted copy under `~/quantumguard-backups`, verifies it by decrypting it,
+and rotates old copies (default keep 14). Run a restore drill after rotating a
+backup:
+
+```bash
+python scripts/backup_offline.py --keep 14
+python scripts/restore_drill.py --backup ~/quantumguard-backups/final_state-<ts>.json --state final_state.json
 ```
 
 ## PQAccountFinal monitoring
@@ -57,11 +70,13 @@ adapted to `QG_FINAL_STATE`. Restore drill passed 23 Dec 2026.
 
 ```bash
 python scripts/fund_gas.py --min 0.5 --amount 1.0 --dry-run
-QG_FUND_KEY=... python scripts/fund_gas.py --min 0.5 --amount 1.0 --to 0x...
+QG_FUND_KEY=... python scripts/fund_gas.py --min 0.5 --amount 1.0
 ```
 
 The funding key is separate from the deployer/relayer key. The script sends
-only when the target balance is below the floor.
+only when the target balance is below the floor. Default target is the admin
+from `final_state.json` (or `--state` / `QG_FUND_STATE`), falling back to the
+v2 `deployer`; `--to` or `QG_RELAYER_ADDRESS` overrides it.
 
 ## Deploying and verifying
 
@@ -88,7 +103,16 @@ gas is spent. Track with `GET /job/<id>`. `--mode final` switches the relayer to
 `--private-rpc URL` submits raw
 transactions through a private endpoint instead of the public RPC.
 `--topup-keyfile` + `--topup-min`/`--topup-amount` top up the gas wallet
-before work. Run it behind TLS and forward `X-API-Key`.
+before work. Transient top-up/RPC failures are requeued with exponential
+backoff (`--max-attempts`, default 3; `--retry-delay`, default 2s), while
+validation/simulation rejections fail immediately. `GET /health` includes job
+counts by status. Run it behind TLS and forward `X-API-Key`.
+
+Load and fault-injection test (local fake relayer, no keys or chain access):
+
+```bash
+python scripts/relayer_loadtest.py --jobs 200 --workers 20 --fault-topup 1 --fault-relay 1
+```
 
 ## Freezing an account
 

@@ -210,24 +210,62 @@ class JobQueue:
             c.execute("""CREATE TABLE IF NOT EXISTS jobs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 payload TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued',
-                hash TEXT, error TEXT, created_at REAL, updated_at REAL)""")
+                hash TEXT, error TEXT, created_at REAL, updated_at REAL,
+                attempts INTEGER NOT NULL DEFAULT 0, next_at REAL NOT NULL DEFAULT 0)""")
+            cols = {r[1] for r in c.execute("PRAGMA table_info(jobs)")}
+            if "attempts" not in cols:
+                c.execute("ALTER TABLE jobs ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0")
+            if "next_at" not in cols:
+                c.execute("ALTER TABLE jobs ADD COLUMN next_at REAL NOT NULL DEFAULT 0")
 
     def enqueue(self, payload: dict) -> int:
         now = time.time()
         with self._connect() as c:
-            cur = c.execute("INSERT INTO jobs(payload,status,created_at,updated_at) VALUES(?,?,?,?)",
-                            (json.dumps(payload), 'queued', now, now))
+            cur = c.execute(
+                "INSERT INTO jobs(payload,status,created_at,updated_at,attempts,next_at) VALUES(?,?,?,?,0,0)",
+                (json.dumps(payload), 'queued', now, now))
             return int(cur.lastrowid)
 
-    def next_queued(self):
+    def next_queued(self, now: float | None = None):
+        now = time.time() if now is None else now
         with self._connect() as c:
-            row = c.execute("SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
+            row = c.execute(
+                "SELECT * FROM jobs WHERE status='queued' AND next_at<=? ORDER BY id LIMIT 1",
+                (now,)).fetchone()
             return dict(row) if row else None
 
     def update(self, job_id: int, status: str, tx_hash: str | None = None, error: str | None = None):
         with self._connect() as c:
             c.execute("UPDATE jobs SET status=?, hash=?, error=?, updated_at=? WHERE id=?",
                       (status, tx_hash, error, time.time(), job_id))
+
+    def retry_or_fail(self, job_id: int, error: str, max_attempts: int = 3,
+                      base_delay: float = 1.0, now: float | None = None) -> str:
+        now = time.time() if now is None else now
+        with self._connect() as c:
+            row = c.execute("SELECT attempts FROM jobs WHERE id=?", (job_id,)).fetchone()
+            if not row:
+                return "missing"
+            attempts = int(row["attempts"] or 0) + 1
+            if attempts >= max_attempts:
+                c.execute(
+                    "UPDATE jobs SET status='failed', error=?, attempts=?, next_at=0, updated_at=? WHERE id=?",
+                    (error, attempts, now, job_id))
+                return "failed"
+            next_at = now + base_delay * (2 ** (attempts - 1))
+            c.execute(
+                "UPDATE jobs SET status='queued', error=?, attempts=?, next_at=?, updated_at=? WHERE id=?",
+                (error, attempts, next_at, now, job_id))
+            return "queued"
+
+    def stats(self) -> dict:
+        with self._connect() as c:
+            rows = c.execute("SELECT status, COUNT(*) AS n FROM jobs GROUP BY status").fetchall()
+        out = {"total": 0}
+        for row in rows:
+            out[row["status"]] = row["n"]
+            out["total"] += row["n"]
+        return out
 
     def get(self, job_id: int):
         with self._connect() as c:
@@ -257,6 +295,12 @@ class RateLimiter:
             return True
 
 
+class RelayerHTTPServer(ThreadingHTTPServer):
+    request_queue_size = 128
+    daemon_threads = True
+    allow_reuse_address = True
+
+
 def make_handler(relayer: Relayer, api_key: str | None, limiter: RateLimiter, queue: JobQueue | None = None):
     class Handler(BaseHTTPRequestHandler):
         def _json(self, status: int, body: dict) -> None:
@@ -272,8 +316,11 @@ def make_handler(relayer: Relayer, api_key: str | None, limiter: RateLimiter, qu
 
         def do_GET(self):
             if self.path == "/health":
-                self._json(200, {"ok": True, "account": relayer.account, "chainId": CHAIN_ID,
-                                 "queue": bool(queue)})
+                body = {"ok": True, "account": relayer.account, "chainId": CHAIN_ID,
+                        "queue": bool(queue)}
+                if queue is not None:
+                    body["jobs"] = queue.stats()
+                self._json(200, body)
             elif self.path.startswith("/job/") and queue is not None:
                 try:
                     job = queue.get(int(self.path.rsplit("/", 1)[1]))
@@ -321,6 +368,34 @@ def make_handler(relayer: Relayer, api_key: str | None, limiter: RateLimiter, qu
     return Handler
 
 
+def process_job(relayer: Relayer, queue: JobQueue, job: dict, max_attempts: int = 3,
+                retry_delay: float = 1.0) -> str:
+    try:
+        relayer.maybe_topup()
+        res = relayer.relay(json.loads(job["payload"]))
+        queue.update(job["id"], "sent", tx_hash=res.get("hash"))
+        return "sent"
+    except ValueError as exc:
+        queue.update(job["id"], "failed", error=str(exc)[:300])
+        return "failed"
+    except Exception as exc:
+        return queue.retry_or_fail(job["id"], str(exc)[:300],
+                                   max_attempts=max_attempts, base_delay=retry_delay)
+
+
+def worker_loop(relayer: Relayer, queue: JobQueue, stop_event=None, poll: float = 1.0,
+                max_attempts: int = 3, retry_delay: float = 1.0) -> None:
+    while not (stop_event and stop_event.is_set()):
+        job = queue.next_queued()
+        if not job:
+            if stop_event:
+                stop_event.wait(poll)
+            else:
+                time.sleep(poll)
+            continue
+        process_job(relayer, queue, job, max_attempts=max_attempts, retry_delay=retry_delay)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--host", default="127.0.0.1")
@@ -336,6 +411,8 @@ def main() -> int:
     ap.add_argument("--topup-min", type=float, default=0.5)
     ap.add_argument("--topup-amount", type=float, default=1.0)
     ap.add_argument("--mode", choices=["v2", "final"], default="v2")
+    ap.add_argument("--max-attempts", type=int, default=3)
+    ap.add_argument("--retry-delay", type=float, default=2.0)
     args = ap.parse_args()
     account = args.account
     if not account:
@@ -349,23 +426,14 @@ def main() -> int:
                       private_rpc=args.private_rpc or None, topup_key=topup_key,
                       topup_min=args.topup_min, topup_amount=args.topup_amount, mode=args.mode)
     queue = JobQueue(args.queue)
-
-    def worker():
-        while True:
-            job = queue.next_queued()
-            if not job:
-                time.sleep(1)
-                continue
-            try:
-                relayer.maybe_topup()
-                res = relayer.relay(json.loads(job["payload"]))
-                queue.update(job["id"], "sent", tx_hash=res["hash"])
-            except Exception as exc:
-                queue.update(job["id"], "failed", error=str(exc)[:300])
-            time.sleep(0.2)
-
-    threading.Thread(target=worker, daemon=True).start()
-    server = ThreadingHTTPServer((args.host, args.port), make_handler(relayer, args.api_key or None, RateLimiter(args.rate), queue))
+    stop_event = threading.Event()
+    threading.Thread(
+        target=worker_loop,
+        args=(relayer, queue, stop_event),
+        kwargs={"max_attempts": args.max_attempts, "retry_delay": args.retry_delay},
+        daemon=True,
+    ).start()
+    server = RelayerHTTPServer((args.host, args.port), make_handler(relayer, args.api_key or None, RateLimiter(args.rate), queue))
     print(f"relayer for {relayer.account} on http://{args.host}:{args.port} (gas wallet {relayer.acct.address}, queue {args.queue})")
     try:
         server.serve_forever()

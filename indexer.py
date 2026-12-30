@@ -77,19 +77,28 @@ def build_ledger(account: str, api: str = EXPLORER_API) -> dict:
     }
 
 
-def account_from_state() -> str:
-    state, _ = keystore.load_state(ROOT / "account_state.json")
+def default_state_path() -> Path:
+    env = os.environ.get("QG_FINAL_STATE")
+    if env:
+        return Path(env)
+    final = ROOT / "final_state.json"
+    return final if final.exists() else ROOT / "account_state.json"
+
+
+def account_from_state(path: str | Path | None = None) -> str:
+    state, _ = keystore.load_state(Path(path) if path else default_state_path())
     return state["account"]
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--account", default=None)
+    ap.add_argument("--state", default=None, help="state file (default: final_state.json if present, else account_state.json)")
     ap.add_argument("--api", default=EXPLORER_API)
     ap.add_argument("--out", default=None, help="write the ledger JSON to this file")
     args = ap.parse_args()
 
-    account = args.account or account_from_state()
+    account = args.account or account_from_state(args.state)
     ledger = build_ledger(account, api=args.api)
     print(f"account : {ledger['account']}")
     print(f"txs     : {ledger['count']} ({ledger['failed']} failed)")
