@@ -157,7 +157,8 @@ async function loadLive() {
     heroDot.className = 'state-dot is-live';
     status.classList.remove('is-error');
     status.textContent = `Read from the chain at block ${formatInt(block)}.`;
-    if (!nonceTouched) $('#nonce').value = nonce;
+    const nonceEl = $('#nonce');
+    if (!nonceTouched && nonceEl) nonceEl.value = nonce;
   } catch (err) {
     status.classList.add('is-error');
     status.textContent = `Could not read the chain: ${err.message}. Check your connection and press Read the chain again.`;
@@ -169,33 +170,37 @@ async function loadLive() {
 }
 
 /* ---------------------------------------------------------------- signer worker */
-const worker = new Worker(new URL('./wots-worker.js', import.meta.url), { type: 'module' });
+let worker = null;
 let workerSeq = 1;
 const pending = new Map();
 
-worker.onmessage = (event) => {
-  const msg = event.data;
-  const entry = pending.get(msg.id);
-  if (!entry) return;
-  if (msg.type === 'progress') {
-    if (entry.onProgress) entry.onProgress(msg);
-    return;
-  }
-  pending.delete(msg.id);
-  if (msg.type === 'result') entry.resolve(msg.result);
-  else entry.reject(new Error(msg.message || 'worker failed'));
-};
-
-worker.onerror = (event) => {
-  for (const entry of pending.values()) entry.reject(new Error(event.message || 'worker crashed'));
-  pending.clear();
-};
+function getWorker() {
+  if (worker) return worker;
+  worker = new Worker(new URL('./wots-worker.js', import.meta.url), { type: 'module' });
+  worker.onmessage = (event) => {
+    const msg = event.data;
+    const entry = pending.get(msg.id);
+    if (!entry) return;
+    if (msg.type === 'progress') {
+      if (entry.onProgress) entry.onProgress(msg);
+      return;
+    }
+    pending.delete(msg.id);
+    if (msg.type === 'result') entry.resolve(msg.result);
+    else entry.reject(new Error(msg.message || 'worker failed'));
+  };
+  worker.onerror = (event) => {
+    for (const entry of pending.values()) entry.reject(new Error(event.message || 'worker crashed'));
+    pending.clear();
+  };
+  return worker;
+}
 
 function callWorker(cmd, payload, onProgress) {
   const id = workerSeq++;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject, onProgress });
-    worker.postMessage({ id, cmd, payload });
+    getWorker().postMessage({ id, cmd, payload });
   });
 }
 
@@ -440,16 +445,20 @@ async function verifyTransaction(event) {
 
 /* ---------------------------------------------------------------- init */
 function init() {
-  $('#new-next').value = '0x' + bytesToHex(randomBytes(32));
-  $('#refresh-live').addEventListener('click', loadLive);
-  $('#nonce').addEventListener('input', () => {
-    nonceTouched = true;
-  });
-  $('#gen-key').addEventListener('click', generateKey);
-  $('#signer-form').addEventListener('submit', signCurrentDigest);
-  $('#verify-form').addEventListener('submit', verifyTransaction);
-  loadLive();
-  initWalletUI();
+  const newNext = $('#new-next');
+  if (newNext) newNext.value = '0x' + bytesToHex(randomBytes(32));
+  const refresh = $('#refresh-live');
+  if (refresh) refresh.addEventListener('click', loadLive);
+  const nonceInput = $('#nonce');
+  if (nonceInput) nonceInput.addEventListener('input', () => { nonceTouched = true; });
+  const genKey = $('#gen-key');
+  if (genKey) genKey.addEventListener('click', generateKey);
+  const signerForm = $('#signer-form');
+  if (signerForm) signerForm.addEventListener('submit', signCurrentDigest);
+  const verifyForm = $('#verify-form');
+  if (verifyForm) verifyForm.addEventListener('submit', verifyTransaction);
+  if ($('#live-status')) loadLive();
+  if ($('#wallet-status')) initWalletUI();
 }
 
 init();

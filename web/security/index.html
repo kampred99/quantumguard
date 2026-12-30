@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Security and reports · QuantumGuard</title>
+  <meta name="description" content="QuantumGuard security posture: audit readiness, threat model, disclosure policy, internal findings and known limitations." />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#f4efe3" />
+  <link rel="canonical" href="https://quantumguard-alpha.vercel.app/security/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="sheet header-inner">
+      <a class="wordmark" href="/">QuantumGuard</a>
+      <nav aria-label="Primary">
+        <a href="/">Overview</a>
+        <a href="/verify/">Verify</a>
+        <a href="/wallet/">Wallet</a>
+        <a href="/security/" aria-current="page">Security</a>
+        <a href="/docs/">Docs</a>
+        <a href="https://github.com/kampred99/quantumguard" rel="noopener">Source</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="sheet page-head">
+      <p class="meta">Self-review status · no third-party audit yet</p>
+      <h1>Security is a checklist, not a badge.</h1>
+      <p class="lede">
+        Draft review artefacts are public: scope, invariants, coverage, static analysis dispositions, threat model and the findings fixed before the current deployment. No third-party audit has been completed; do not treat the contract as production-ready.
+      </p>
+    </section>
+
+    <section class="sheet section" id="security" aria-labelledby="security-title">
+      <div class="section-head">
+        <h2 id="security-title">Security and reports</h2>
+        <p class="section-intro">Every link points to the repository at the same revision as the deployed bytecode.</p>
+      </div>
+      <div class="notes-grid">
+        <div>
+          <h3>Review artefacts</h3>
+          <p><a href="https://github.com/kampred99/quantumguard/blob/main/AUDIT.md" rel="noopener">Audit readiness package</a> — scope, invariants, coverage, reviewer questions.</p>
+          <p><a href="https://github.com/kampred99/quantumguard/blob/main/THREAT_MODEL.md" rel="noopener">Threat model</a> — assets, actors, mitigations, residual risks.</p>
+          <p><a href="https://github.com/kampred99/quantumguard/blob/main/SECURITY.md" rel="noopener">Disclosure policy</a> and contact process.</p>
+          <p><a href="https://github.com/kampred99/quantumguard/blob/main/LEGAL_TEMPLATES.md" rel="noopener">Legal templates</a> — starting points, not legal advice.</p>
+        </div>
+        <div>
+          <h3>Findings and proofs</h3>
+          <p><a href="https://github.com/kampred99/quantumguard/blob/main/CRITICAL_FINDINGS.md" rel="noopener">v1 critical findings</a> — seed on-chain and unsigned next key, with proofs and v2 fixes.</p>
+          <p><a href="https://github.com/kampred99/quantumguard/blob/main/BUG_BOUNTY.md" rel="noopener">Internal bug bounty findings</a> — recovery stale approval, ERC-4337 callData, script audit fixes.</p>
+          <p><a href="https://github.com/kampred99/quantumguard/blob/main/GAS_STUDY.md" rel="noopener">Gas study</a> — w=8 vs w=16 measured verification gas.</p>
+          <p><a href="https://github.com/kampred99/quantumguard/blob/main/FORMAL_VERIFICATION.md" rel="noopener">Formal verification</a> — Halmos proofs for digit and checksum properties.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet section" id="status" aria-labelledby="status-title">
+      <div class="section-head">
+        <h2 id="status-title">Production status</h2>
+        <p class="section-intro">What is done in the repository, and what still blocks mainnet use.</p>
+      </div>
+      <div class="notes-grid">
+        <div>
+          <h3>Done</h3>
+          <ul class="plain-list">
+            <li>59 Foundry tests and 42 Python unit tests in CI, plus Slither and Halmos jobs.</li>
+            <li>Encrypted state with scrypt + AES-256-GCM, exclusive signer lock, encrypted backup and restore drill.</li>
+            <li>Source-verified live PQAccountFinal contract on QMS Testnet 2, monitored every 15 minutes.</li>
+            <li>Static web verifier and draft wallet with CSP, HTTPS and no backend.</li>
+            <li>Relayer with persistent queue, simulation, rate limit, optional API key and gas top-up.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Still required before mainnet</h3>
+          <ul class="plain-list">
+            <li>Independent security audit of the contract and browser wallet.</li>
+            <li>Multisig or burned admin; current admin and guardians are EOAs.</li>
+            <li>Recovery plan for lost local state; the account is irreversible by design.</li>
+            <li>Verified offline backup copy and a tested restore on a second machine.</li>
+            <li>Mainnet deployment after QMS mainnet is live and stable, plus legal review.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="section-intro small">See <a href="https://github.com/kampred99/quantumguard/blob/main/PRODUCTION_READINESS.md" rel="noopener">PRODUCTION_READINESS.md</a> for the full checklist.</p>
+    </section>
+
+    <section class="sheet section" id="limits" aria-labelledby="limits-title">
+      <div class="section-head">
+        <h2 id="limits-title">Limits and things to know</h2>
+      </div>
+      <div class="notes-grid">
+        <div>
+          <h3>One-time keys</h3>
+          <p>
+            A WOTS key signs one digest. The contract rotates keys after every
+            call. Signing twice with the same key would leak chain values, so
+            the signer checks local state against the chain before it signs.
+            There is no ECDSA recovery path inside the account.
+          </p>
+          <h3>Cost</h3>
+          <p>
+            Verification dominates the gas cost. The live w=16 contract with
+            Merkle proofs executes around 330k to 400k gas per authorisation,
+            measured across the recorded transactions.
+          </p>
+        </div>
+        <div>
+          <h3>What this is not</h3>
+          <p>
+            A testnet prototype with a self-review, not a third-party audit. The admin and both guardians are still EOAs. The contract has no upgrade path. The admin can freeze the account permanently with <span class="mono-inline">lock()</span>; it cannot move funds or undo the freeze.
+          </p>
+          <h3>Version 3 draft</h3>
+          <p>
+            Live contract: <span class="mono-inline">PQAccountFinal</span> (w=16 WOTS, height-4 Merkle tree, deadline, explicit admin, 2-guardian recovery). Not externally audited. The earlier v2 fixes and proofs are in
+            <a href="https://github.com/kampred99/quantumguard/blob/main/CRITICAL_FINDINGS.md" rel="noopener">CRITICAL_FINDINGS.md</a>.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="sheet footer-inner">
+      <p class="footer-mark">QuantumGuard</p>
+      <p class="footer-note">Runs on QMS Testnet 2. Testnet prototype, self-reviewed, not audited.</p>
+      <nav aria-label="Project links">
+        <a href="https://github.com/kampred99/quantumguard" rel="noopener">Repository</a>
+        <a href="https://testnet.qmsscan.io/address/0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f" rel="noopener">Contract on QMSScan</a>
+        <a href="/security/">Security report</a>
+      </nav>
+    </div>
+  </footer>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

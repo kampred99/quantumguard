@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verify a transaction · QuantumGuard</title>
+  <meta name="description" content="Verify a QuantumGuard PQAccountFinal execute transaction in your browser: calldata, digest, w=16 signature and Merkle proof against the live root." />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#f4efe3" />
+  <link rel="canonical" href="https://quantumguard-alpha.vercel.app/verify/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="sheet header-inner">
+      <a class="wordmark" href="/">QuantumGuard</a>
+      <nav aria-label="Primary">
+        <a href="/">Overview</a>
+        <a href="/verify/" aria-current="page">Verify</a>
+        <a href="/wallet/">Wallet</a>
+        <a href="/security/">Security</a>
+        <a href="/docs/">Docs</a>
+        <a href="https://github.com/kampred99/quantumguard" rel="noopener">Source</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="sheet page-head">
+      <p class="meta">Transparent verification · QMS Testnet 2 · chain 19480</p>
+      <h1>Verify a transaction from the chain.</h1>
+      <p class="lede">
+        Paste a <span class="mono-inline">PQAccountFinal</span> execute transaction hash. The browser fetches calldata, rebuilds the digest, checks the w=16 signature against the public key in the calldata, and verifies the Merkle proof against the contract's <span class="mono-inline">currentRoot()</span>. Nothing is sent to a backend.
+      </p>
+    </section>
+
+    <section class="sheet section" id="verify" aria-labelledby="verify-title">
+      <div class="section-head">
+        <h2 id="verify-title">Transaction verifier</h2>
+        <p class="section-intro">
+          The default hash is a recorded execute on the live contract. Replace it with any PQAccountFinal execute transaction on QMS Testnet 2.
+        </p>
+      </div>
+
+      <form class="verify-form" id="verify-form" autocomplete="off">
+        <div class="field grow">
+          <label for="verify-hash">Transaction hash</label>
+          <input id="verify-hash" name="verify-hash" type="text" spellcheck="false" value="0xb8ede0cd600907030a404aa3f70970ba0f8fc4d28d2de299eb5225fa1c182589" />
+        </div>
+        <button class="btn btn-primary" type="submit" id="verify-btn">Check this transaction</button>
+      </form>
+      <p class="status-line" id="verify-status" role="status" aria-live="polite">No transaction checked yet. Press the button to fetch it from the chain.</p>
+      <dl class="data-list verify-results" id="verify-results" hidden>
+        <div><dt>Block</dt><dd id="v-block">…</dd></div>
+        <div><dt>Sender</dt><dd class="mono-wrap" id="v-from">…</dd></div>
+        <div><dt>Target</dt><dd class="mono-wrap" id="v-target">…</dd></div>
+        <div><dt>Nonce in calldata</dt><dd id="v-nonce">…</dd></div>
+        <div><dt>Signature size</dt><dd id="v-siglen">…</dd></div>
+        <div><dt>Public key hash</dt><dd class="mono-wrap" id="v-pubhash">…</dd></div>
+        <div><dt>Rebuilt digest</dt><dd class="mono-wrap" id="v-digest">…</dd></div>
+        <div><dt>Digest matches the contract</dt><dd id="v-match">…</dd></div>
+        <div><dt>Signature check</dt><dd id="v-valid">…</dd></div>
+      </dl>
+      <p class="section-intro small verify-note">
+        Want to see the hash chains that this verifier walks? <a href="/docs/#try">Open the practice signer in Docs</a>.
+      </p>
+    </section>
+
+    <section class="sheet section split" aria-labelledby="what-title">
+      <div class="prose">
+        <h2 id="what-title">What this check proves</h2>
+        <p>
+          The transaction calldata carries the target call, nonce, deadline, leaf index, WOTS public key, signature, Merkle proof and the next-root commitment. The verifier rebuilds <span class="mono-inline">actionDigest</span> from those fields and the chain ID and account address, then walks all 67 hash chains.
+        </p>
+        <p>
+          A valid result means the signature matches the public key, and the proof places <span class="mono-inline">keccak256(publicKey)</span> in the tree committed by <span class="mono-inline">currentRoot()</span>. It does not prove that the signer kept their key safe after signing; WOTS keys are one-time by design.
+        </p>
+      </div>
+      <figure class="figure">
+        <div class="formula" aria-label="Digest rule">
+          <p><span class="dim">digest</span> = keccak256(abi.encode(chainid, address(this), target, value,</p>
+          <p class="indent">keccak256(data), nonce, deadline, leafIndex, currentRoot, newNextRoot))</p>
+          <p><span class="dim">leaf</span> = keccak256(publicKey)</p>
+          <p><span class="dim">proof</span> verifies leaf against currentRoot()</p>
+          <p><span class="dim">signature</span> = 67 chains × 32 bytes = 2,144 bytes</p>
+        </div>
+        <figcaption>Both the contract and this page use the same rule.</figcaption>
+      </figure>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="sheet footer-inner">
+      <p class="footer-mark">QuantumGuard</p>
+      <p class="footer-note">Runs on QMS Testnet 2. Testnet prototype, self-reviewed, not audited.</p>
+      <nav aria-label="Project links">
+        <a href="https://github.com/kampred99/quantumguard" rel="noopener">Repository</a>
+        <a href="https://testnet.qmsscan.io/address/0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f" rel="noopener">Contract on QMSScan</a>
+        <a href="/security/">Security report</a>
+      </nav>
+    </div>
+  </footer>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

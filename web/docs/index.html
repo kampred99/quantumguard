@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Docs and practice signer · QuantumGuard</title>
+  <meta name="description" content="QuantumGuard technical docs: how WOTS w=16 and the Merkle tree work, a browser practice signer, and CLI and operator commands." />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#f4efe3" />
+  <link rel="canonical" href="https://quantumguard-alpha.vercel.app/docs/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="sheet header-inner">
+      <a class="wordmark" href="/">QuantumGuard</a>
+      <nav aria-label="Primary">
+        <a href="/">Overview</a>
+        <a href="/verify/">Verify</a>
+        <a href="/wallet/">Wallet</a>
+        <a href="/security/">Security</a>
+        <a href="/docs/" aria-current="page">Docs</a>
+        <a href="https://github.com/kampred99/quantumguard" rel="noopener">Source</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="sheet page-head">
+      <p class="meta">Technical reference · PQAccountFinal · w=16 · height 4</p>
+      <h1>How the account works.</h1>
+      <p class="lede">
+        WOTS (w=16) splits a key into 67 chains: 64 message nibbles plus 3 checksum digits. Each chain is a 32-byte value hashed forward up to 15 times with <span class="mono-inline">keccak256("QG-WOTS-v2" || i || value)</span>. A signature reveals one point on every chain; a verifier hashes each revealed point the remaining steps and compares the result with the public key.
+      </p>
+    </section>
+
+    <section class="sheet section split" id="how" aria-labelledby="how-title">
+      <div class="prose">
+        <h2 id="how-title">One key, one action</h2>
+        <p>
+          The public key and signature are 2,144 bytes each. The contract stores a
+          Merkle root of 16 keys (height 4); each leaf is
+          <span class="mono-inline">keccak256(publicKey)</span> and every execute
+          consumes one leaf with its Merkle proof before rotating the root.
+        </p>
+        <p>
+          An <span class="mono-inline">execute</span> call verifies the
+          Merkle proof for the current leaf and the w=16 signature over a digest
+          that binds chain ID, account address, target, value, calldata hash,
+          nonce, deadline, leaf index and <span class="mono-inline">currentRoot</span>/
+          <span class="mono-inline">newNextRoot</span>. It advances the leaf
+          index, rotates the root on the last leaf, and increments the nonce
+          before calling the target.
+        </p>
+        <p>
+          A deadline makes leaked signatures useless after expiry. Guardian
+          recovery lets two guardians propose and approve a root rotation, then
+          execute after the on-chain delay; the owner can still act before the
+          delay expires.
+        </p>
+      </div>
+      <figure class="figure">
+        <div class="formula" aria-label="Digest rule">
+          <p><span class="dim">step</span>(i, v) = keccak256(<span class="accent-text">"QG-WOTS-v2"</span> ‖ uint8(i) ‖ v)</p>
+          <p><span class="dim">publicKey[i]</span> = step<sup>15</sup>(privateBase[i]) · 67 chains</p>
+          <p><span class="dim">leaf</span> = keccak256(publicKey); proof verifies against currentRoot</p>
+          <p><span class="dim">digest</span> = keccak256(abi.encode(chainid, address(this), target, value,</p>
+          <p class="indent">keccak256(data), nonce, deadline, leafIndex, currentRoot, newNextRoot))</p>
+        </div>
+        <figcaption>Reference rule used by <span class="mono-inline">WOTS16Verifier.sol</span> and by the signer on this page.</figcaption>
+      </figure>
+    </section>
+
+    <section class="sheet section" id="try" aria-labelledby="try-title">
+      <div class="section-head">
+        <h2 id="try-title">Run the legacy v2 signer in your browser</h2>
+        <p class="section-intro">
+          This runs the same hash chains the earlier v2 contract verified. A key is
+          generated in a Web Worker, signs one digest, and is checked locally.
+          This practice signer demonstrates the legacy v2 w=8 (34 chains) algorithm. The live v3 contract uses w=16 (67 chains) with Merkle proofs. The practice key lives only in this tab. It does not control the live account, and nothing is broadcast.
+        </p>
+      </div>
+
+      <div class="workbench">
+        <form class="panel controls" id="signer-form" autocomplete="off" novalidate>
+          <div class="field">
+            <label for="target">Target address</label>
+            <input id="target" name="target" type="text" spellcheck="false" value="0x000000000000000000000000000000000000dEaD" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="value">Value (wei)</label>
+              <input id="value" name="value" type="text" inputmode="numeric" spellcheck="false" value="0" />
+            </div>
+            <div class="field">
+              <label for="nonce">Nonce</label>
+              <input id="nonce" name="nonce" type="text" inputmode="numeric" spellcheck="false" value="2" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="new-next">New next-key hash (bytes32)</label>
+            <input id="new-next" name="new-next" type="text" spellcheck="false" />
+          </div>
+          <div class="field">
+            <label for="call-data">Call data (hex)</label>
+            <input id="call-data" name="call-data" type="text" spellcheck="false" value="0x" />
+          </div>
+          <div class="control-actions">
+            <button class="btn btn-primary" type="button" id="gen-key">Generate practice key</button>
+            <button class="btn" type="submit" id="sign-btn" disabled>Sign the digest</button>
+          </div>
+          <p class="status-line" id="signer-status" role="status" aria-live="polite">No practice key yet. Generate one to start.</p>
+        </form>
+
+        <div class="results panel">
+          <h3>Result</h3>
+          <dl class="data-list">
+            <div><dt>Digest</dt><dd class="mono-wrap" id="out-digest">Not computed yet</dd></div>
+            <div><dt>Public key hash</dt><dd class="mono-wrap" id="out-pubhash">Not computed yet</dd></div>
+            <div><dt>Signature size</dt><dd id="out-siglen">0 bytes</dd></div>
+            <div><dt>Local verification</dt><dd id="out-verify">Not run</dd></div>
+          </dl>
+          <div class="chain-wrap">
+            <p class="chain-caption" id="chain-caption">Chain digits appear here after signing. Digits 0 to 31 come from the digest; 32 and 33 are the checksum.</p>
+            <div class="chain-grid" id="chain-grid" role="list" aria-label="Digest digits per WOTS chain"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet section" id="cli" aria-labelledby="cli-title">
+      <div class="section-head">
+        <h2 id="cli-title">Command line and operator notes</h2>
+        <p class="section-intro">The repository ships the Python signer, deployer, monitor, relayer and tests. Start with the README and RUNBOOK.</p>
+      </div>
+      <div class="notes-grid">
+        <div>
+          <h3>Run locally</h3>
+          <pre class="code-block"><code>python -m venv .venv &amp;&amp; . .venv/bin/activate
+pip install -r requirements.txt
+python qg.py selftest
+python -m unittest discover -s tests_py
+forge test</code></pre>
+          <h3>Monitor the live account</h3>
+          <pre class="code-block"><code>python monitor_final.py
+python monitor_final.py --json
+QG_FINAL_STATE=final_state.json python monitor_final.py</code></pre>
+        </div>
+        <div>
+          <h3>Sign and execute</h3>
+          <pre class="code-block"><code>python qg_final.py verify
+python qg_final.py execute --to 0x... --data 0x...
+python indexer.py --account 0x998C...17f --out history.json</code></pre>
+          <h3>Relayer</h3>
+          <pre class="code-block"><code>python relayer.py --mode final --port 8787
+curl -s http://127.0.0.1:8787/health</code></pre>
+          <p class="section-intro small">Full operator procedures and incident response are in <a href="https://github.com/kampred99/quantumguard/blob/main/RUNBOOK.md" rel="noopener">RUNBOOK.md</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet section" id="limits" aria-labelledby="limits-title">
+      <div class="section-head">
+        <h2 id="limits-title">Limits and things to know</h2>
+      </div>
+      <div class="notes-grid">
+        <div>
+          <h3>One-time keys</h3>
+          <p>
+            A WOTS key signs one digest. The contract rotates keys after every
+            call. Signing twice with the same key would leak chain values, so
+            the signer checks local state against the chain before it signs.
+            There is no ECDSA recovery path inside the account.
+          </p>
+        </div>
+        <div>
+          <h3>What this is not</h3>
+          <p>
+            A testnet prototype with a self-review, not a third-party audit. The admin and both guardians are still EOAs. The contract has no upgrade path. The admin can freeze the account permanently with <span class="mono-inline">lock()</span>; it cannot move funds or undo the freeze.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="sheet footer-inner">
+      <p class="footer-mark">QuantumGuard</p>
+      <p class="footer-note">Runs on QMS Testnet 2. Testnet prototype, self-reviewed, not audited.</p>
+      <nav aria-label="Project links">
+        <a href="https://github.com/kampred99/quantumguard" rel="noopener">Repository</a>
+        <a href="https://testnet.qmsscan.io/address/0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f" rel="noopener">Contract on QMSScan</a>
+        <a href="/security/">Security report</a>
+      </nav>
+    </div>
+  </footer>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

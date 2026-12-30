@@ -89,10 +89,10 @@ python qg.py execute --to 0x...  # authorise a call with a WOTS signature
 Contracts are covered by a Foundry suite (`forge test`, 59 tests, including a
 stateful action-sequence fuzz test, a gas budget test, 11 tests for the v3
 draft account and 6 tests for the Merkle multi-key draft) and the Python
-tooling by 35 unit tests
+tooling by 42 unit tests
 (`python -m unittest discover -s tests_py`). CI runs both, Slither static
-analysis, the web build, differential WOTS vectors, and Playwright e2e checks on
-every push.
+analysis, `npm audit`, the web build, differential WOTS vectors, Playwright e2e
+checks, axe-core accessibility checks and Lighthouse CI on every push.
 
 Set `QG_KEY` (private key of a funded testnet account) or put it in
 `deployer.key`. Get testnet QMS from `https://faucet.testnet.qms.finance`.
@@ -160,9 +160,13 @@ try each endpoint in order.
 
 ## Web demo
 
-`web/` is a static Vite site for QMS Testnet 2. It reads the live contract
-from the public RPC, runs the WOTS signer in a Web Worker, and verifies
-recorded `execute` transactions in the browser.
+`web/` is a static multi-page Vite site for QMS Testnet 2: `/` for the live
+contract overview, `/verify/` for the transaction verifier, `/wallet/` for the
+draft wallet with transaction history and recovery countdown, `/security/` for
+reports and limitations, and `/docs/` for the WOTS explanation, practice signer
+and CLI commands. It reads the live contract from the public RPC, reads wallet
+history from the QMSScan explorer API, runs the WOTS signer in a Web Worker,
+and verifies recorded `execute` transactions in the browser.
 
 ```bash
 cd web && npm install && npm run build   # output dist/

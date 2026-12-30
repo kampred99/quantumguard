@@ -762,3 +762,143 @@ input[type="text"]:focus-visible {
     background: CanvasText;
   }
 }
+
+/* Multi-page additions */
+.site-header nav a[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.page-head {
+  padding-top: clamp(44px, 7vw, 92px);
+  padding-bottom: clamp(32px, 5vw, 56px);
+  max-width: 860px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.page-head h1 {
+  font-size: clamp(2.1rem, 4.6vw, 3.7rem);
+  line-height: 1.03;
+  letter-spacing: -0.025em;
+  max-width: 20ch;
+}
+
+.page-head .lede {
+  max-width: 66ch;
+}
+
+.route-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.route-card {
+  display: block;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  padding: 20px 22px;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.route-card:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.route-card h3 {
+  margin-bottom: 8px;
+}
+
+.route-card p {
+  font-size: 0.92rem;
+  color: var(--muted);
+  margin: 0;
+}
+
+.limits-strip {
+  padding-top: 0;
+}
+
+.ledger-more {
+  margin-top: 14px;
+  font-size: 0.9rem;
+}
+
+.verify-note {
+  margin-top: 18px;
+}
+
+.wallet-grid {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+}
+
+.wallet-side {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.guide-panel h3 {
+  margin-bottom: 10px;
+}
+
+.guide-steps {
+  margin: 0 0 14px;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 0.92rem;
+}
+
+.plain-list {
+  margin: 0 0 14px;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.code-block {
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.code-block code {
+  font-family: inherit;
+  white-space: inherit;
+  overflow-wrap: inherit;
+}
+
+#wallet-recovery {
+  margin-top: -4px;
+}
+
+#wallet-history:empty {
+  display: none;
+}
+
+@media (max-width: 920px) {
+  .wallet-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .route-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

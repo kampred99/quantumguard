@@ -1,19 +1,36 @@
 # QuantumGuard web
 
-Static site for QuantumGuard on QMS Testnet 2. It reads the live contract
-directly from `https://rpc.testnet.qms.finance` (the RPC sends
-`access-control-allow-origin: *`), runs the WOTS signer in a Web Worker, and
-verifies recorded `execute` transactions in the browser.
+Static multi-page site for QuantumGuard on QMS Testnet 2. It reads the live
+contract directly from `https://rpc.testnet.qms.finance` (the RPC sends
+`access-control-allow-origin: *`), reads transaction history from the QMSScan
+explorer API, runs the WOTS signer in a Web Worker, and verifies recorded
+`execute` transactions in the browser.
 
-No backend and no functions. Optional build-time variable `VITE_QMS_RPC` takes a comma-separated RPC list (default `https://rpc.testnet.qms.finance`); if you change it, add the hosts to `connect-src` in `public/_headers`.
+Routes:
+
+| Route | Content |
+|---|---|
+| `/` | Landing, live contract state, selected transaction ledger |
+| `/verify/` | Transaction verifier (calldata, digest, w=16 signature, Merkle proof) |
+| `/wallet/` | Draft wallet, encrypted local keystore, recovery countdown, tx history, MetaMask/faucet guide |
+| `/security/` | Reports, threat model, production status, limitations |
+| `/docs/` | WOTS/Merkle explanation, practice signer, CLI commands |
+
+No backend and no functions. Optional build-time variable `VITE_QMS_RPC` takes a comma-separated RPC list (default `https://rpc.testnet.qms.finance`); if you change it, add the hosts to `connect-src` in `public/_headers`, `vercel.json` and the root `vercel.json`. The QMSScan API host `https://testnet.qmsscan.io` is already allowed for wallet history.
 
 ## Local
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm run build      # outputs dist/
+npm run build      # outputs dist/ with five static routes
 npm run preview    # serve dist/
+
+npm run test:vectors
+npm run test:e2e      # Playwright, metaMask mock provider, live RPC checks
+npm run test:a11y     # axe-core WCAG A/AA checks on all routes
+npm run test:lighthouse
+npm run audit
 ```
 
 ## Cloudflare Pages

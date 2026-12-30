@@ -1,5 +1,5 @@
 import {
-  keccak, concat, bytesToHex, hexToBytes, w16Keygen, w16Sign, w16Digits,
+  keccak, concat, bytesToHex, hexToBytes, w16Keygen, w16Sign, w16Digits, EXPLORER,
 } from './wots.js';
 import {
   finalActionDigest, encodeExecuteFinal, merkleRoot, merkleProof, FINAL_SELECTOR,
@@ -15,6 +15,8 @@ let provider = null;
 let account = null;
 let cachedState = null;
 let passphrase = null;
+let recovery = { account: null, proposedAt: 0n, delay: 0n };
+let recoveryTimer = null;
 
 const te = new TextEncoder();
 export function sel(sig) { return '0x' + bytesToHex(keccak(te.encode(sig)).slice(0, 4)); }
@@ -71,6 +73,145 @@ export async function connect() {
   return account;
 }
 
+export async function addQmsNetwork() {
+  if (!window.ethereum) throw new Error('no injected wallet found');
+  provider = window.ethereum;
+  await rpc('wallet_addEthereumChain', [{
+    chainId: CHAIN_HEX, chainName: 'QMS Testnet 2',
+    nativeCurrency: { name: 'QMS', symbol: 'QMS', decimals: 18 },
+    rpcUrls: ['https://rpc.testnet.qms.finance'],
+    blockExplorerUrls: ['https://testnet.qmsscan.io'],
+  }]);
+  try { await rpc('wallet_switchEthereumChain', [{ chainId: CHAIN_HEX }]); } catch {}
+  return true;
+}
+
+export function recoveryCountdown(proposedAt, delay, now = Math.floor(Date.now() / 1000)) {
+  const proposed = Number(proposedAt);
+  const wait = Number(delay);
+  if (!proposed) return { proposed: false, ready: false, remaining: 0 };
+  const elapsed = Math.max(0, now - proposed);
+  const remaining = Math.max(0, wait - elapsed);
+  return { proposed: true, ready: remaining === 0, remaining };
+}
+
+export function formatCountdown(seconds) {
+  const s = Math.max(0, Math.ceil(seconds));
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  if (d > 0) return `${d}d ${h}h ${m}m`;
+  if (h > 0) return `${h}h ${m}m ${sec}s`;
+  return `${m}m ${sec}s`;
+}
+
+function renderRecovery() {
+  const el = document.getElementById('wallet-recovery');
+  if (!el) return;
+  if (!cachedState) { el.textContent = 'Recovery status: unlock or deploy a local wallet first.'; return; }
+  if ((recovery.account || '').toLowerCase() !== cachedState.account.toLowerCase()) { el.textContent = 'Recovery status: reading the chain…'; return; }
+  const c = recoveryCountdown(recovery.proposedAt, recovery.delay);
+  if (!c.proposed) { el.textContent = 'Recovery status: no recovery proposal on-chain.'; return; }
+  if (c.ready) { el.textContent = 'Recovery status: ready to execute (delay elapsed).'; return; }
+  el.textContent = `Recovery status: proposal pending, executable in ${formatCountdown(c.remaining)}.`;
+}
+
+async function refreshRecovery(addr) {
+  if (!addr || !provider) return;
+  try {
+    const [pHex, dHex] = await Promise.all([
+      rpc('eth_call', [{ to: addr, data: sel('recoveryProposedAt()') }, 'latest']),
+      rpc('eth_call', [{ to: addr, data: sel('recoveryDelay()') }, 'latest']),
+    ]);
+    recovery = { account: addr, proposedAt: BigInt(pHex || '0x0'), delay: BigInt(dHex || '0x0') };
+  } catch {
+    recovery = { account: addr, proposedAt: 0n, delay: 0n };
+  }
+  renderRecovery();
+}
+
+function startRecoveryTicker() {
+  if (recoveryTimer) return;
+  recoveryTimer = setInterval(renderRecovery, 1000);
+}
+
+export function parseExplorerHistory(payload) {
+  const rows = Array.isArray(payload?.result) ? payload.result : [];
+  return rows.map((tx) => ({
+    hash: tx.hash,
+    block: Number(tx.blockNumber),
+    from: (tx.from || '').toLowerCase(),
+    to: (tx.to || '').toLowerCase(),
+    gasUsed: Number(tx.gasUsed || 0),
+    failed: tx.isError === '1' || String(tx.txreceipt_status) === '0',
+    timestamp: Number(tx.timeStamp || 0),
+  }));
+}
+
+export async function fetchHistory(address, limit = 8) {
+  const url = `${EXPLORER}/api?module=account&action=txlist&address=${address}&sort=desc&page=1&offset=${limit}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`explorer HTTP ${res.status}`);
+  return parseExplorerHistory(await res.json());
+}
+
+function shortHash(hash, head = 10, tail = 6) {
+  if (!hash) return '';
+  return hash.length <= head + tail + 2 ? hash : `${hash.slice(0, head)}…${hash.slice(-tail)}`;
+}
+
+export function renderHistory(rows, state) {
+  const list = document.getElementById('wallet-history');
+  const status = document.getElementById('wallet-history-status');
+  if (!list) return;
+  list.textContent = '';
+  if (status) status.textContent = rows.length ? `${rows.length} recent transactions.` : 'No transactions returned by the explorer for this account.';
+  for (const tx of rows) {
+    const li = document.createElement('li');
+    const top = document.createElement('div');
+    top.className = 'ledger-top';
+    const kind = document.createElement('span');
+    kind.className = 'ledger-kind';
+    const isDeploy = state && tx.to === '' && tx.block === state.deploy_block;
+    kind.textContent = tx.to && state && tx.to === state.account.toLowerCase() ? 'Account call' : 'Transaction';
+    const gas = document.createElement('span');
+    gas.className = 'ledger-gas';
+    gas.textContent = `${tx.gasUsed.toLocaleString('en-US')} gas${tx.failed ? ' · failed' : ''}`;
+    top.append(kind, gas);
+    const a = document.createElement('a');
+    a.className = 'mono-wrap ledger-hash';
+    a.href = `https://testnet.qmsscan.io/tx/${tx.hash}`;
+    a.rel = 'noopener';
+    a.target = '_blank';
+    a.textContent = shortHash(tx.hash);
+    const note = document.createElement('p');
+    note.className = 'ledger-note';
+    note.textContent = `Block ${tx.block.toLocaleString('en-US')} · from ${shortHash(tx.from, 8, 4)}`;
+    if (isDeploy) note.textContent += ' · contract creation';
+    li.append(top, a, note);
+    list.append(li);
+  }
+}
+
+export async function refreshHistory(state = cachedState) {
+  const status = document.getElementById('wallet-history-status');
+  if (!state || !state.account) return;
+  if (status) status.textContent = 'Reading transaction history from the explorer…';
+  try {
+    const rows = await fetchHistory(state.account);
+    renderHistory(rows, state);
+  } catch (e) {
+    if (status) status.textContent = `Could not load history: ${e.message}`;
+  }
+}
+
+async function refreshAccountChain(state) {
+  if (!state || !state.account) return;
+  refreshRecovery(state.account);
+  refreshHistory(state);
+}
+
 export async function unlock(password) {
   const env = loadLocal(STORE_KEY);
   if (!env) { cachedState = null; passphrase = password; return null; }
@@ -95,6 +236,8 @@ function updateInfo(state) {
   const base = `Account ${state.account} · leaf ${state.leaf_index}/${leaves} · nonce ${state.nonce}`
     + (state.recovery_proposed ? ' · recovery pending (2-day delay on-chain)' : '');
   el.textContent = base;
+  renderRecovery();
+  refreshAccountChain(state);
   if (provider && account) {
     rpc('eth_getBalance', [state.account, 'latest']).then((hex) => {
       const qms = Number(BigInt(hex)) / 1e18;
@@ -241,6 +384,15 @@ export function initWalletUI() {
   $('#wallet-connect')?.addEventListener('click', () => run(async () => {
     const a = await connect();
     set(`Connected ${a}`);
+    refreshAccountChain(cachedState);
+  }));
+  $('#wallet-add-network')?.addEventListener('click', () => run(async () => {
+    await addQmsNetwork();
+    set('QMS Testnet 2 added and selected in your wallet');
+  }));
+  $('#wallet-history-refresh')?.addEventListener('click', () => run(async () => {
+    await refreshHistory();
+    set('Transaction history refreshed');
   }));
   $('#wallet-deploy')?.addEventListener('click', () => run(async () => {
     set('Generating keys and deploying…');
@@ -304,5 +456,6 @@ export function initWalletUI() {
     } catch (e) { set(`Error: ${e.message}`, true); }
   });
   $('#wallet-reset')?.addEventListener('click', () => { wipeWallet(); updateInfo(null); set('Local keystore removed'); });
+  startRecoveryTicker();
   updateInfo(cachedState);
 }
