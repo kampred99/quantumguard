@@ -24,6 +24,7 @@ await ctx.addInitScript(() => {
   };
 });
 const page = await ctx.newPage();
+page.on('dialog', (d) => d.accept());
 const errs = [];
 page.on('pageerror', (e) => errs.push(String(e)));
 let fails = 0;

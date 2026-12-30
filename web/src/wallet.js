@@ -92,8 +92,15 @@ function updateInfo(state) {
   if (!el) return;
   if (!state) { el.textContent = 'No local wallet unlocked.'; return; }
   const leaves = 1 << state.height;
-  el.textContent = `Account ${state.account} · leaf ${state.leaf_index}/${leaves} · nonce ${state.nonce}`
+  const base = `Account ${state.account} · leaf ${state.leaf_index}/${leaves} · nonce ${state.nonce}`
     + (state.recovery_proposed ? ' · recovery pending (2-day delay on-chain)' : '');
+  el.textContent = base;
+  if (provider && account) {
+    rpc('eth_getBalance', [state.account, 'latest']).then((hex) => {
+      const qms = Number(BigInt(hex)) / 1e18;
+      if (el.textContent === base) el.textContent = base + ` · balance ${qms.toFixed(4)} QMS`;
+    }).catch(() => {});
+  }
 }
 
 export function currentState() { return cachedState; }
@@ -222,6 +229,7 @@ export async function executeRecovery(password) {
 export async function lockAccount(password) {
   if (!cachedState) await unlock(password);
   if (!cachedState) throw new Error('no account yet');
+  if (!window.confirm('Freeze this account permanently? This cannot be undone.')) throw new Error('cancelled');
   const hash = await sendAccountTx(sel('lock()'), '0x186a0');
   return { hash };
 }
