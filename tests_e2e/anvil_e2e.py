@@ -47,6 +47,7 @@ def main():
             r = run(["recover-approve", "--guardian-keyfile", str(k2)]); assert r.returncode == 0, r.stderr
             rpc("evm_increaseTime", [10]); rpc("evm_mine")
             r = run(["recover-execute", "--keyfile", str(k0)]); assert r.returncode == 0, r.stdout + r.stderr
+            r = run(["verify", "--keyfile", str(k0)]); assert r.returncode == 0, r.stdout + r.stderr
             print("ANVIL PYTHON E2E PASS")
             return 0
     finally:

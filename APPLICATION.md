@@ -99,7 +99,8 @@ wallet and verifier, monitoring, encrypted backups and CI.
 - Repo: `https://github.com/kampred99/quantumguard`
 - Web app: `https://quantumguard-alpha.vercel.app/`
 - Contract: `https://testnet.qmsscan.io/address/0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f`
-- Demo video: `https://github.com/kampred99/quantumguard/blob/main/demo/video/quantumguard-demo.mp4`
+- Demo video (legacy v2 recording): `https://github.com/kampred99/quantumguard/blob/main/demo/video/quantumguard-demo.mp4`
+Live v3 evidence: `https://quantumguard-alpha.vercel.app/history/`
 
 **Category:** Infrastructure / developer tooling / account security
 
@@ -117,8 +118,9 @@ verified w=16 WOTS + height-4 Merkle tree root rotation, deadline, admin and
 transaction verifier, draft wallet (encrypted browser keystore, recovery
 countdown, explorer history) and docs. Tooling includes encrypted state and
 backups with restore drill, monitoring, gas top-up check, persistent relayer
-queue with retry/backoff and Anvil integration tests. Tests: 59 Foundry,
-51 Python, browser e2e/a11y/Lighthouse, plus Slither and Halmos in CI. Draft
+queue with retry/backoff, incident drill, and Anvil integration tests
+(deploy/execute/recovery/lock + relayer root rotation). Tests: 60 Foundry,
+55 Python, browser e2e/a11y/Lighthouse, plus Slither and Halmos in CI. Draft
 ERC-4337 adapter contract is included.
 ```
 

@@ -2,6 +2,10 @@
 
 ## Scope
 
+> This document records the original v2 WOTS (w=8) design. The live Testnet 2
+deployment is the `PQAccountFinal` draft (w=16, Merkle tree, deadline, admin,
+2-guardian recovery); see `V3_PLAN.md`, `GAS_STUDY.md` and `contracts/PQAccountFinal.sol`.
+
 QuantumGuard demonstrates a **post-quantum account** on QMS Testnet: an account
 whose transactions are authorised by a hash-based one-time signature (WOTS,
 Winternitz parameter w = 8) instead of ECDSA.

@@ -1,5 +1,8 @@
 # Demo video
 
+> This recording shows the legacy v2 (w=8) flow. The live contract is the
+> w=16 `PQAccountFinal` draft; see the web `/history/` page and `qg_final.py`.
+
 `video/quantumguard-demo.webm` — 60 s, 1600×900, VP8/WebM.
 Recorded from a real run: the transaction in the video was broadcast to
 QMS Testnet and included on-chain while the browser was recording.

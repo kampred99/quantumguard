@@ -2,73 +2,72 @@
 
 ## Design Read
 
-Reading this as: technical reference page for QMS builders and reviewers, in an
-editorial lab-notebook style (warm paper, ink, serif display, printed data
-tables), dial **ENERGY 2 / RHYTHM 3 / MOTION 1**.
+Technical instrument sheet for QMS builders and reviewers: warm paper, dark ink
+specimen/footer bands, serif display, printed data tables. Dial
+**ENERGY 2 / RHYTHM 3 / MOTION 1**.
 
 ## Identity
 
-QuantumGuard is a tiny, auditable post-quantum account, not a consumer wallet.
-The site should read like a printed instrument sheet from a lab: calm, exact,
-and easy to check against the chain. Every number on the page comes from the
-live contract or a recorded transaction.
+QuantumGuard is a small, auditable post-quantum account, not a consumer wallet.
+The site reads like a lab notebook: calm, exact, checkable against the chain.
+Numbers come from the live contract, explorer API or checked-in snapshot;
+nothing is decorative or invented.
 
 ## Palette (2 core + 1 accent)
 
 | Role | Hex | Reason |
 |---|---|---|
-| Paper | `#F4EFE3` | Warm paper ground; fixed light theme because this is a reference sheet meant to be read and screenshotted, and it avoids the dark-neon "crypto" default. |
-| Ink | `#1B1A16` | Body and headings; 15.18:1 on paper. |
-| Muted ink | `#5E5747` | Secondary labels; 6.25:1 on paper. |
-| Rule | `#CFC6B4` | Hairline dividers only, never text. |
-| Field border | `#7D735F` | Inputs and controls need 3:1 non-text contrast on paper. |
-| Accent | `#A83318` | Oxide red used only for the primary action, the live-state marker, focus rings and checksum cells; 5.81:1 on paper. |
+| Paper | `#F6F1E6` | Warm paper ground; fixed light theme avoids dark-neon crypto defaults. |
+| Surface | `#FBF8F1` | Panels sit slightly above paper without shadows everywhere. |
+| Ink | `#181713` | Body, headings, specimen and footer; 15.92:1 on paper. |
+| Muted ink | `#57503F` | Secondary labels; 7.10:1 on paper, 7.54:1 on surface. |
+| Rule | `#D3CAB8` | Hairline dividers and quiet borders only, never text. |
+| Field border | `#6F6553` | Inputs and controls need 3:1 non-text contrast on paper. |
+| Accent | `#A3361C` | Oxide red only for primary actions, active state, focus and checksum cells; 6.01:1 on paper. |
+| Accent on dark | `#E28A70` | Live marker/footer link hover on ink; 6.92:1 on ink. |
+| On-dark muted | `#D9CFBC` | Labels inside ink surfaces; 11.62:1 on ink. |
 
 ## Typography
 
-- **Fraunces** (serif) for headlines and the wordmark: gives the page the voice
-  of a printed technical journal instead of a SaaS template.
-- **IBM Plex Sans** for body copy: open, sturdy at small sizes.
-- **IBM Plex Mono** for hashes, numbers and chain cells: data must align and be
-  copyable; monospace is used for data only, never for display headlines.
-- No uppercase wide-tracked labels. Small labels stay in sentence case.
+- **Fraunces** for headlines and wordmark: printed technical journal voice.
+- **IBM Plex Sans** for body and controls.
+- **IBM Plex Mono** for hashes, numbers, inputs and chain cells.
+- Sentence-case labels, no wide-tracked uppercase, no monospace display headlines.
 
 ## Layout
 
-- 12 column max-width sheet with hairline top rules between sections.
-- Asymmetric hero: headline and explanation on the left, a live contract
-  "specimen" strip on the right.
-- Sections deliberately vary in composition (RHTHM 3): live data table plus
-  transaction ledger, prose plus chain figure, split workbench (controls left,
-  results right), then a plain two-column notes section.
-- No cards with shadows, no bento grids, no glass, no gradients, no glowing
-  orbs, no background grid, no pill badges.
+- 1180px sheet, hairline section rules, sticky paper header with favicon mark.
+- Asymmetric hero: headline left, live contract specimen as a dark ink card
+  (the one focal surface with a hard offset edge).
+- Section rhythm varies: live state table + ledger, route cards, prose + formula
+  figure, split workbench, notes grid, dark footer band.
+- Route pages share a consistent page head and continue the same paper system.
+- No bento grid, glass, gradients, glowing orbs, background grids or pill badges.
 
 ## Identity motif
 
-The **chain cell**: a small bordered square holding a chain index and its
-integer digit, repeated 34 times in the signer and verify output (32 message
-digits + 2 checksum digits). It is the actual WOTS parameter set, not
-decoration, and it carries the accent on checksum cells.
+The chain cell: a small bordered square holding a chain index and digit,
+repeated 34 times in the legacy practice signer (32 message + 2 checksum) and
+used for checksum emphasis. The live w=16 account uses 67 chains; the docs page
+explains both and labels the practice signer as legacy v2.
 
 ## Motion (MOTION 1)
 
-Hover, focus and state transitions only. No scroll reveals, no looping pulses,
-no parallax. Progress text updates while the worker derives the 34 chains.
+Hover, focus and state transitions only; no scroll reveals, loops or parallax.
+`prefers-reduced-motion` disables the only small hover lift.
 
 ## Components
 
-- Buttons are rectangles with 2px radius; the primary one is filled accent.
-  Secondary actions are underlined text links with a 44px tap area.
-- Inputs are underlined fields or 1px bordered boxes on paper; labels above.
-- Status is always text plus a shape (filled dot marks real live state; outlined
-  dot marks loading), never color alone.
-- Every data view has loading, ready, empty and error states with the cause and
-  the next action.
+- Buttons: 3px radius, 46px minimum height, accent fill for primary, quiet
+  border actions for secondary; active press offset.
+- Inputs: text and password share bordered surface styling and accent focus ring.
+- Status: text plus shape (filled dot for live state, outlined for loading/error),
+  never color alone; every data view has loading, ready, empty and error copy.
+- Ledger rows lift on hover only; hashes are underlined links to QMSScan.
+- Dark ink surfaces: specimen card and footer only.
 
 ## Copy rules
 
-Plain sentences, no em dashes, no marketing adjectives, no invented numbers.
-The demo key is labelled as a local practice key: it does not control the live
-account and nothing is broadcast. Gas and transaction figures are quoted from
-the three recorded Testnet 2 transactions.
+Plain sentences, no em dashes in product copy, no marketing adjectives, no
+invented numbers. Practice key is labelled local/legacy and never broadcast.
+Live transaction figures are quoted from the 19 recorded Testnet 2 transactions.

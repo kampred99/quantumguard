@@ -7,7 +7,7 @@ import {WOTS16Verifier} from "./WOTS16Verifier.sol";
  * @title PQAccountFinal
  * @notice Consolidated v3 draft: w=16 WOTS, Merkle tree of one-time keys,
  *         deadline-bound digest, explicit admin and 2-guardian timelocked
- *         recovery. Not deployed or audited.
+ *         recovery. Deployed on QMS Testnet 2 as a draft; not audited.
  */
 contract PQAccountFinal {
     using WOTS16Verifier for bytes32;

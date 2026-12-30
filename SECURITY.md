@@ -6,12 +6,15 @@
 |---|---|
 | Network | QMS Testnet 2, chain 19480 |
 | Contract | `0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f` |
-| Version | v2 (18 December 2026) |
+| Version | v3 draft `PQAccountFinal` (live on Testnet 2); v2 is historical |
 | Source verification | QMSScan, solc 0.8.26, optimizer 200 |
 
-The first build had two critical flaws (seed stored on-chain, next-key
-commitment outside the signed digest). Both are fixed in v2. Details and proofs
-are in `CRITICAL_FINDINGS.md`.
+The live `PQAccountFinal` draft adds w=16 WOTS, a height-4 Merkle tree with
+root rotation, deadline-bound digests, explicit admin and 2-guardian timelocked
+recovery. The first build had two critical flaws (seed stored on-chain,
+next-key commitment outside the signed digest); both were fixed in v2 and the
+regression tests remain in the suite. Details and proofs are in
+`CRITICAL_FINDINGS.md`.
 
 ## Reporting a vulnerability
 
@@ -32,9 +35,11 @@ by submitting a report.
 ## Scope
 
 In scope:
-- `contracts/PQAccount.sol`, `contracts/WOTSVerifier.sol`
-- `qg.py`, `keystore.py`, `verify_account.py`, `monitor.py`
-- `web/` signer and verifier
+- `contracts/PQAccountFinal.sol`, `contracts/WOTS16Verifier.sol` (live draft)
+- historical `contracts/PQAccount.sol`, `contracts/WOTSVerifier.sol` (v2)
+- `qg_final.py`, `qg.py`, `keystore.py`, `relayer.py`, `monitor_final.py`,
+  `monitor.py`, `indexer.py`, `scripts/`
+- `web/` signer, verifier, draft wallet and history
 
 Out of scope:
 - QMS protocol, RPC, explorer, and faucet

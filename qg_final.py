@@ -325,14 +325,32 @@ def cmd_recover_approve(args) -> None:
 
 
 def cmd_recover_execute(args) -> None:
-    state, _ = load_state()
+    with keystore.state_lock(STATE):
+        _cmd_recover_execute(args)
+
+
+def _cmd_recover_execute(args) -> None:
+    state, encrypted = load_state()
     key = qg._load_key(args.keyfile)
     acct = Account.from_key(key)
     w3 = qg.w3conn(args.proxy)
     c = w3.eth.contract(address=Web3.to_checksum_address(state["account"]), abi=compile_final()[1])
+    if c.functions.locked().call():
+        raise SystemExit("account locked")
+    rec_cur = c.functions.recoveryCurrentRoot().call()
+    rec_next = c.functions.recoveryNextRoot().call()
     tx = c.functions.executeRecovery().build_transaction({"from": acct.address, "gas": 250_000, "chainId": CHAIN_ID})
     res = qg.send(w3, tx, key)
+    if res.get("status") == 1:
+        state["root"] = "0x" + bytes(rec_cur).hex().removeprefix("0x")
+        state["next_root"] = "0x" + bytes(rec_next).hex().removeprefix("0x")
+        state["leaf_index"] = 0
+        state.pop("recovery_proposed", None)
+        save_state(state, encrypted, os.environ.get("QG_PASSPHRASE") or None)
+        res["recovered_root"] = state["root"]
     print(json.dumps(res, indent=2, default=str))
+    if res.get("status") != 1:
+        raise SystemExit(f"recovery execute failed: {res}")
 
 
 def cmd_lock(args) -> None:

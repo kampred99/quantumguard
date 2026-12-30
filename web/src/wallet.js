@@ -198,8 +198,8 @@ export function renderHistory(rows, state) {
     top.className = 'ledger-top';
     const kind = document.createElement('span');
     kind.className = 'ledger-kind';
-    const isDeploy = state && tx.to === '' && tx.block === state.deploy_block;
-    kind.textContent = tx.to && state && tx.to === state.account.toLowerCase() ? 'Account call' : 'Transaction';
+    const isDeploy = tx.to === '';
+    kind.textContent = isDeploy ? 'Deploy' : (state && tx.to === state.account.toLowerCase() ? 'Account call' : 'Transaction');
     const gas = document.createElement('span');
     gas.className = 'ledger-gas';
     gas.textContent = `${tx.gasUsed.toLocaleString('en-US')} gas${tx.failed ? ' · failed' : ''}`;
@@ -259,6 +259,7 @@ function updateInfo(state) {
   if (!state) { el.textContent = 'No local wallet unlocked.'; return; }
   const leaves = 1 << state.height;
   const base = `Account ${state.account} · leaf ${state.leaf_index}/${leaves} · nonce ${state.nonce}`
+    + (state.locked ? ' · locked' : '')
     + (state.recovery_proposed ? ' · recovery pending (2-day delay on-chain)' : '');
   el.textContent = base;
   renderRecovery();
@@ -399,6 +400,9 @@ export async function lockAccount(password) {
   if (!cachedState) throw new Error('no account yet');
   if (!window.confirm('Freeze this account permanently? This cannot be undone.')) throw new Error('cancelled');
   const hash = await sendAccountTx(sel('lock()'), '0x186a0');
+  cachedState.locked = true;
+  await persist(cachedState);
+  updateInfo(cachedState);
   return { hash };
 }
 

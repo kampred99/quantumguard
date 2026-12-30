@@ -210,6 +210,21 @@ class RelayerRetryTests(unittest.TestCase):
             self.assertEqual(relayer.process_job(Broken(), q, q.next_queued(now=row["next_at"]), max_attempts=2, retry_delay=0), "failed")
             self.assertEqual(q.stats().get("failed"), 1)
 
+    def test_default_account_prefers_final_state(self):
+        old = os.environ.get("QG_FINAL_STATE")
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                p = Path(td) / "final_state.json"
+                p.write_text(json.dumps(final_state()))
+                os.environ["QG_FINAL_STATE"] = str(p)
+                self.assertEqual(relayer.default_account_path("final"), p)
+                self.assertEqual(relayer.default_account("final"), final_state()["account"])
+        finally:
+            if old is None:
+                os.environ.pop("QG_FINAL_STATE", None)
+            else:
+                os.environ["QG_FINAL_STATE"] = old
+
     def test_validation_error_fails_without_retry(self):
         class Reject:
             def maybe_topup(self): return 0

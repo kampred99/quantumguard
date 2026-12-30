@@ -15,36 +15,13 @@ export const EXPLORER = 'https://testnet.qmsscan.io';
 export const ACCOUNT = '0x998CD3e6540bd9EdF2eaD2216B25203d1E15017f';
 
 export const TXS = [
-  {
-    label: 'Deploy',
-    hash: '0xdfcd83a196482cea73427ce1994941861381d484f47e1c3bcaae38d1bf969b65',
-    block: 189273,
-    gas: 1070983,
-    note: 'Contract creation',
-  },
-  {
-    label: 'Execute',
-    hash: '0x31021dcc9c49eff7ce8ea6840e111cd5695fe4df5f2bbb8dc32a3973146404c9',
-    block: 189274,
-    gas: 1907890,
-    note: 'nonce 0 to 1, empty call',
-  },
-  {
-    label: 'Execute',
-    hash: '0x3b692c0db6cdf869e6c37c6857fab68066260e906944b964b4e30debdb0af705',
-    block: 189353,
-    gas: 327701,
-    note: 'nonce 1 to 2, empty call',
-  },
-  {
-    label: 'Execute',
-    hash: '0xc156d8e4fae7c9861812b7976371905841045d2a84da49389fa09912ee484e8a',
-    block: 189380,
-    gas: 343325,
-    note: 'nonce 2 to 3, recorded for the demo video',
-  },
+  { label: 'Deploy', hash: '0xdfcd83a196482cea73427ce1994941861381d484f47e1c3bcaae38d1bf969b65', block: 189273, gas: 1070983, note: 'Contract creation' },
+  { label: 'Execute', hash: '0xc156d8e4fae7c9861812b7976371905841045d2a84da49389fa09912ee484e8a', block: 189274, gas: 383402, note: 'leaf 0 to 1, nonce 0 to 1' },
+  { label: 'Execute', hash: '0x31021dcc9c49eff7ce8ea6840e111cd5695fe4df5f2bbb8dc32a3973146404c9', block: 189353, gas: 327701, note: 'leaf 1 to 2, nonce 1 to 2' },
+  { label: 'Execute', hash: '0x3b692c0db6cdf869e6c37c6857fab68066260e906944b964b4e30debdb0af705', block: 189380, gas: 343325, note: 'leaf 15, root rotation, nonce 15 to 16' },
+  { label: 'Execute', hash: '0xb8ede0cd600907030a404aa3f70970ba0f8fc4d28d2de299eb5225fa1c182589', block: 189690, gas: 393487, note: 'leaf 0 to 1 after root rotation' },
+  { label: 'Execute', hash: '0x4fcf9da1a9f661c44be7c0b627129434a21b3ef1cca7011819ce19bf51ec4bd7', block: 197094, gas: 365514, note: 'leaf 1 to 2, latest' },
 ];
-
 const DOMAIN = new TextEncoder().encode('QG-WOTS-v2');
 
 export function keccak(data) {

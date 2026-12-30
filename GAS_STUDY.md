@@ -5,7 +5,7 @@ Both verifiers use the same `"QG-WOTS-v2"` domain step and a real signature over
 one digest; the w=8 number is the production `WOTSVerifier.sol`, the w=16 number
 is a test-only reference library (`WOTS16Ref`).
 
-| Parameter | w=8 (current v2) | w=16 (candidate) |
+| Parameter | w=8 (legacy v2) | w=16 (live PQAccountFinal draft) |
 |---|---|---|
 | Chains (len) | 34 | 67 (64 message nibbles + 3 checksum) |
 | Max steps per chain | 255 | 15 |
@@ -32,5 +32,5 @@ are still required before deployment.
 `test/PQAccountFinal.t.sol::testExecuteGasUnderBudget` measures a complete
 `execute` (deadline, nonce, leaf index, 2-level Merkle proof, w=16 verify,
 root/leaf storage updates) at **484,557 gas**, versus about 1.7-1.8M for the
-live w=8 v2 account. Signature/public key calldata cost is not included in the
+earlier w=8 v2 account. Signature/public key calldata cost is not included in the
 Foundry EVM measurement budget (calldata gas depends on tx encoding).

@@ -2,6 +2,12 @@
 
 Prepared 22 December 2026 for an independent review of QuantumGuard v2.
 
+> Status update 30 Dec 2026: the live Testnet 2 deployment is now the
+> `PQAccountFinal` draft (w=16 WOTS, height-4 Merkle tree, deadline, admin,
+> 2-guardian recovery). This package documents the earlier v2 bytecode; the
+> final draft, `WOTS16Verifier.sol`, `qg_final.py`, `relayer.py` and `wallet.js`
+> must be added to scope before booking the external audit.
+
 ## Scope
 
 | Item | Value |
@@ -60,7 +66,7 @@ PY
 
 ## Test evidence
 
-- Foundry suite: 59 tests, all passing (`forge test`), including a stateful sequence fuzz test of mixed valid, junk, replay and lock attempts and a 2M gas budget test.
+- Foundry suite: 60 tests, all passing (`forge test`), including a stateful sequence fuzz test of mixed valid, junk, replay and lock attempts and a 2M gas budget test.
 - Coverage (`forge coverage --report summary`):
   - `PQAccount.sol`: 100% lines, 100% statements, 100% branches, 100% functions
   - `WOTSVerifier.sol`: 92.31% lines, 94.74% statements, 100% branches; the only uncovered helper is `packedLength()` (not used on-chain)

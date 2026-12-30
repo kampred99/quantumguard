@@ -27,7 +27,6 @@ import os
 import secrets
 import time
 from pathlib import Path
-from pathlib import Path
 
 from eth_account import Account
 from web3 import Web3
@@ -443,7 +442,7 @@ def cmd_deploy(args):
         "next": nxt,
         "deploy_hash": res["hash"],
     }
-    encrypt = bool(os.environ.get("QG_PASSPHRASE"))
+    encrypt = bool(os.environ.get("QG_PASSPHRASE") or os.environ.get("QG_PASSPHRASE_FILE"))
     keystore.save_state(state_path, state, encrypted=encrypt)
     print(f"state -> account_state.json{' (encrypted)' if encrypt else ''}")
     if not encrypt:

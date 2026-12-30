@@ -24,7 +24,8 @@ broken by Shor's algorithm.
 |---|---|---|---|
 | ECDSA (today) | yes | 65 B | ~3k |
 | ML-DSA (lattice) | **no** — needs KZG | 2.4 KB | n/a |
-| WOTS w=8 (this repo) | **yes** | 1088 B | ~1.8M |
+| WOTS w=16 (live `PQAccountFinal`) | **yes** | 2144 B | ~330k–500k |
+| WOTS w=8 (legacy v2) | **yes** | 1088 B | ~1.8M |
 | SPHINCS+ | yes | 8–17 KB | much higher |
 
 See [`DESIGN.md`](DESIGN.md) for the parameter set, hash chain definition and
@@ -63,7 +64,7 @@ authorised executes, 0 failed, 7,359,563 gas total); `nonce()` is 18 and
 | Execute leaf 1→2 | 189353 | `31021dcc9c49eff7…` | 327,701 |
 | Execute leaf 15 / root rotation | 189380 | `3b692c0db6cdf869…` | 343,325 |
 | Execute leaf 0→1 after rotation | 189690 | `b8ede0cd60090703…` | 393,487 |
-| Execute leaf 1→2, demo video | 197094 | `4fcf9da1a9f661c4…` | 365,514 |
+| Execute leaf 1→2 (latest) | 197094 | `4fcf9da1a9f661c4…` | 365,514 |
 
 Full live ledger: `https://quantumguard-alpha.vercel.app/history/` or
 `python indexer.py --out history.json` (defaults to `final_state.json`).
@@ -87,18 +88,29 @@ one-time keys with root rotation, a deadline in the digest, an explicit admin
 
 ## Demo video
 
-`demo/video/quantumguard-demo.webm` — recorded from a real run: the
-transaction was broadcast to QMS Testnet and included on-chain during
-recording. Re-record with `python demo/record.py --execute`.
+`demo/video/quantumguard-demo.webm` — recorded from a live legacy v2 (w=8)
+run: the transaction was broadcast to QMS Testnet and included on-chain during
+recording. It still illustrates one-time key rotation; the current live
+`PQAccountFinal` (w=16 + Merkle tree + recovery) evidence is on
+`/history/` and in `final_state.json`. Re-record with
+`python demo/record.py --execute` after updating the recorder to the current ABI.
 
 ## Run it…
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
+forge build                      # compile contracts + tests
+
+# current PQAccountFinal (live): state lives in final_state.json
+python qg_final.py verify
+python qg_final.py execute --to 0x... --data 0x...
+python monitor_final.py
+
+# legacy v2 PQAccount tooling (historical)
 python build_compile.py          # compile to build/
 python qg.py selftest            # sign/verify 20 random digests + tamper check
-python qg.py deploy              # deploy a new PQAccount
+python qg.py deploy              # deploy a new legacy PQAccount
 python verify_account.py         # confirm local current+next keys == chain
 python qg.py execute --to 0x...  # authorise a call with a WOTS signature
 ```
@@ -106,7 +118,7 @@ python qg.py execute --to 0x...  # authorise a call with a WOTS signature
 Contracts are covered by a Foundry suite (`forge test`, 60 tests, including a
 stateful action-sequence fuzz test, a gas budget test, 11 tests for the v3
 draft account and 6 tests for the Merkle multi-key draft) and the Python
-tooling by 54 unit tests
+tooling by 55 unit tests
 (`python -m unittest discover -s tests_py`). CI runs both, Slither static
 analysis, `npm audit`, the web build, differential WOTS vectors, Playwright e2e
 checks, axe-core accessibility checks, Lighthouse CI and an Anvil browser-wallet e2e on every push.
@@ -229,4 +241,4 @@ See `PRODUCTION_READINESS.md` for the full checklist.
 
 MIT.
 
-The demo video is recorded from a live `PQAccountFinal` execute transaction on QMS Testnet 2.
+The demo video shows the legacy v2 (w=8) live run; the current live `PQAccountFinal` (w=16) transaction evidence is on `/history/` and in `final_state.json`.

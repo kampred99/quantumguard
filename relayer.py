@@ -274,6 +274,19 @@ class JobQueue:
             return dict(row) if row else None
 
 
+def default_account_path(mode: str = "v2") -> Path:
+    if mode == "final":
+        env = os.environ.get("QG_FINAL_STATE")
+        return Path(env) if env else Path(__file__).parent / "final_state.json"
+    return Path(__file__).parent / "account_state.json"
+
+
+def default_account(mode: str = "v2") -> str:
+    import keystore
+    state, _ = keystore.load_state(default_account_path(mode))
+    return state["account"]
+
+
 def plan_topup(balance: float, minimum: float, amount: float) -> float:
     return amount if balance < minimum and amount > 0 else 0.0
 
@@ -417,9 +430,7 @@ def main() -> int:
     args = ap.parse_args()
     account = args.account
     if not account:
-        import keystore
-        state, _ = keystore.load_state(Path(__file__).parent / "account_state.json")
-        account = state["account"]
+        account = default_account(args.mode)
     topup_key = None
     if args.topup_keyfile:
         topup_key = qg._load_key(args.topup_keyfile)

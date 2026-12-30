@@ -5,7 +5,7 @@ pragma solidity 0.8.26;
  * @title WOTS16Verifier
  * @notice Draft w=16 WOTS verifier (64 message nibbles + 3 checksum digits).
  *         Same public chain step as WOTSVerifier; signature and public key are
- *         67 * 32 = 2144 bytes. Not yet used by a deployed account.
+ *         67 * 32 = 2144 bytes. Used by the live PQAccountFinal testnet draft; not audited.
  */
 library WOTS16Verifier {
     uint256 internal constant N = 32;
