@@ -30,7 +30,18 @@ npm run test:vectors
 npm run test:e2e      # Playwright, metaMask mock provider, live RPC checks
 npm run test:a11y     # axe-core WCAG A/AA checks on all routes
 npm run test:lighthouse
+npm run test:metamask  # opt-in: needs QG_METAMASK_EXT and a display/xvfb
 npm run audit
+```
+
+`tests/metamask-extension.mjs` loads the real MetaMask extension in Chromium,
+onboards a throwaway profile with the public Hardhat test mnemonic, checks that
+`window.ethereum` is injected into the live site, and runs the live contract
+read and transaction verifier in that browser. It is opt-in because it needs
+the unpacked extension and a display:
+
+```bash
+QG_METAMASK_EXT=/path/to/unpacked-metamask npm run test:metamask
 ```
 
 ## Cloudflare Pages
