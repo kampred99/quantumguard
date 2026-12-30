@@ -9,6 +9,12 @@ import { FINAL_BYTECODE } from './final-artifact.js';
 
 const CHAIN_ID = 19480;
 const CHAIN_HEX = '0x4c18';
+const QMS_CHAIN = {
+  chainId: CHAIN_HEX, chainName: 'QMS Testnet 2',
+  nativeCurrency: { name: 'QMS', symbol: 'QMS', decimals: 18 },
+  rpcUrls: ['https://rpc.testnet.qms.finance'],
+  blockExplorerUrls: ['https://testnet.qmsscan.io'],
+};
 const STORE_KEY = 'quantumguard.final.wallet';
 const $ = (s) => document.querySelector(s);
 let provider = null;
@@ -81,33 +87,37 @@ function bindProviderEvents() {
   });
 }
 
+export function isUnknownChainError(e) {
+  if (Number(e?.code) === 4902) return true;
+  const msg = String(e?.message || '').toLowerCase();
+  return msg.includes('unrecognized chain') || msg.includes('unknown chain')
+    || msg.includes('chain not added') || msg.includes('chain not found');
+}
+
+async function ensureQmsChain() {
+  try {
+    await rpc('wallet_switchEthereumChain', [{ chainId: CHAIN_HEX }]);
+  } catch (e) {
+    if (!isUnknownChainError(e)) throw e;
+    await rpc('wallet_addEthereumChain', [QMS_CHAIN]);
+  }
+}
+
 export async function connect() {
   if (!window.ethereum) throw new Error('no injected wallet found');
   provider = window.ethereum;
   bindProviderEvents();
   const accounts = await rpc('eth_requestAccounts');
   account = accounts[0];
-  try { await rpc('wallet_switchEthereumChain', [{ chainId: CHAIN_HEX }]); } catch {
-    await rpc('wallet_addEthereumChain', [{
-      chainId: CHAIN_HEX, chainName: 'QMS Testnet 2',
-      nativeCurrency: { name: 'QMS', symbol: 'QMS', decimals: 18 },
-      rpcUrls: ['https://rpc.testnet.qms.finance'],
-      blockExplorerUrls: ['https://testnet.qmsscan.io'],
-    }]);
-  }
+  await ensureQmsChain();
   return account;
 }
 
 export async function addQmsNetwork() {
   if (!window.ethereum) throw new Error('no injected wallet found');
   provider = window.ethereum;
-  await rpc('wallet_addEthereumChain', [{
-    chainId: CHAIN_HEX, chainName: 'QMS Testnet 2',
-    nativeCurrency: { name: 'QMS', symbol: 'QMS', decimals: 18 },
-    rpcUrls: ['https://rpc.testnet.qms.finance'],
-    blockExplorerUrls: ['https://testnet.qmsscan.io'],
-  }]);
-  try { await rpc('wallet_switchEthereumChain', [{ chainId: CHAIN_HEX }]); } catch {}
+  bindProviderEvents();
+  await ensureQmsChain();
   return true;
 }
 
@@ -239,8 +249,13 @@ async function refreshAccountChain(state) {
 
 export async function unlock(password) {
   const env = loadLocal(STORE_KEY);
-  if (!env) { cachedState = null; passphrase = password; return null; }
-  cachedState = await decryptState(env, password);
+  if (!env) { cachedState = null; passphrase = null; updateInfo(null); return null; }
+  try {
+    cachedState = await decryptState(env, password);
+  } catch (e) {
+    cachedState = null; passphrase = null; updateInfo(null);
+    throw e;
+  }
   passphrase = password;
   updateInfo(cachedState);
   return cachedState;
@@ -305,6 +320,7 @@ export async function execute({ target, data = '0x', value = 0, password }) {
   if (!cachedState) await unlock(password);
   if (!cachedState) throw new Error('no account yet');
   const state = cachedState;
+  if (state.locked) throw new Error('account is locked');
   const height = state.height;
   const leaves = 1 << height;
   const idx = state.leaf_index;
@@ -383,6 +399,7 @@ export async function approveRecovery(password) {
 export async function executeRecovery(password) {
   if (!cachedState) await unlock(password);
   if (!cachedState) throw new Error('no account yet');
+  if (cachedState.locked) throw new Error('account is locked');
   const hash = await sendAccountTx(sel('executeRecovery()'), '0x493e0');
   if (cachedState.recovery_proposed) {
     cachedState.root = cachedState.recovery_proposed.current;
@@ -398,6 +415,7 @@ export async function executeRecovery(password) {
 export async function lockAccount(password) {
   if (!cachedState) await unlock(password);
   if (!cachedState) throw new Error('no account yet');
+  if (cachedState.locked) throw new Error('account is already locked');
   if (!window.confirm('Freeze this account permanently? This cannot be undone.')) throw new Error('cancelled');
   const hash = await sendAccountTx(sel('lock()'), '0x186a0');
   cachedState.locked = true;

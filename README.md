@@ -121,7 +121,9 @@ draft account and 6 tests for the Merkle multi-key draft) and the Python
 tooling by 55 unit tests
 (`python -m unittest discover -s tests_py`). CI runs both, Slither static
 analysis, `npm audit`, the web build, differential WOTS vectors, Playwright e2e
-checks, axe-core accessibility checks, Lighthouse CI and an Anvil browser-wallet e2e on every push.
+checks (including injected-wallet chain add/switch and user-rejection paths),
+axe-core accessibility checks, Lighthouse CI and an Anvil browser-wallet e2e on
+every push.
 
 Set `QG_KEY` (private key of a funded testnet account) or put it in
 `deployer.key`. Get testnet QMS from `https://faucet.testnet.qms.finance`.

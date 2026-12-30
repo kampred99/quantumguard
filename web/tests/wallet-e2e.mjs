@@ -108,6 +108,19 @@ await page.fill('#wallet-pass', 'wrong-pass');
 await page.click('#wallet-unlock');
 await page.waitForFunction(() => document.querySelector('#wallet-status').textContent.startsWith('Error:'));
 check('wrong password rejected on reload', (await page.innerText('#wallet-status')).includes('wrong passphrase'));
+check('failed unlock leaves no wallet in memory', (await page.innerText('#wallet-info')) === 'No local wallet unlocked.', await page.innerText('#wallet-info'));
+
+// A locked account must not prompt the wallet for a doomed execute transaction.
+await page.fill('#wallet-pass', 'test-pass-123');
+await page.click('#wallet-unlock');
+await page.waitForFunction(() => document.querySelector('#wallet-info').textContent.includes('locked'));
+await page.click('#wallet-connect');
+await page.waitForFunction(() => document.querySelector('#wallet-status').textContent.startsWith('Connected'));
+const sentBefore = (await page.evaluate(() => window.__sent)).length;
+await page.click('#wallet-execute');
+await page.waitForFunction(() => document.querySelector('#wallet-status').textContent.startsWith('Error:'));
+check('locked account refuses execute before provider call', (await page.innerText('#wallet-status')) === 'Error: account is locked'
+  && (await page.evaluate(() => window.__sent)).length === sentBefore, await page.innerText('#wallet-status'));
 check('no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));
 
 if (fails) {
