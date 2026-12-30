@@ -12,7 +12,8 @@
     "test:a11y": "node tests/a11y.mjs",
     "test:lighthouse": "lhci autorun",
     "audit": "npm audit --audit-level=high",
-    "test:metamask": "node tests/metamask-extension.mjs"
+    "test:metamask": "node tests/metamask-extension.mjs",
+    "test:anvil": "node tests/wallet-anvil.mjs"
   },
   "dependencies": {
     "@noble/hashes": "^2.0.1"

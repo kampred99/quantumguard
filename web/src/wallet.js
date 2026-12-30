@@ -17,6 +17,7 @@ let cachedState = null;
 let passphrase = null;
 let recovery = { account: null, proposedAt: 0n, delay: 0n };
 let recoveryTimer = null;
+let providerBound = false;
 
 const te = new TextEncoder();
 export function sel(sig) { return '0x' + bytesToHex(keccak(te.encode(sig)).slice(0, 4)); }
@@ -41,12 +42,23 @@ async function rpc(method, params = []) {
   return res;
 }
 async function waitReceipt(hash) {
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 120; i++) {
     const r = await rpc('eth_getTransactionReceipt', [hash]);
     if (r && r.blockNumber) return r;
     await new Promise((res) => setTimeout(res, 500));
   }
   throw new Error('receipt timeout');
+}
+
+async function sendTx(tx, fallbackGas) {
+  const out = { ...tx, gas: fallbackGas };
+  try {
+    const est = await rpc('eth_estimateGas', [tx]);
+    if (est) out.gas = '0x' + ((BigInt(est) * 12n) / 10n).toString(16);
+  } catch {
+    // Browser mocks and some providers omit eth_estimateGas; keep the safe fallback.
+  }
+  return rpc('eth_sendTransaction', [out]);
 }
 
 export function encodeDeploy({ root, nextRoot, height, admin, guardian1, guardian2, delay }) {
@@ -57,9 +69,22 @@ export function encodeDeploy({ root, nextRoot, height, admin, guardian1, guardia
   return FINAL_BYTECODE + bytesToHex(head);
 }
 
+function bindProviderEvents() {
+  if (!provider || providerBound || typeof provider.on !== 'function') return;
+  providerBound = true;
+  provider.on('accountsChanged', (accounts) => {
+    account = Array.isArray(accounts) && accounts.length ? accounts[0] : null;
+    if (cachedState) updateInfo(cachedState);
+  });
+  provider.on('chainChanged', () => {
+    if (cachedState) refreshAccountChain(cachedState);
+  });
+}
+
 export async function connect() {
   if (!window.ethereum) throw new Error('no injected wallet found');
   provider = window.ethereum;
+  bindProviderEvents();
   const accounts = await rpc('eth_requestAccounts');
   account = accounts[0];
   try { await rpc('wallet_switchEthereumChain', [{ chainId: CHAIN_HEX }]); } catch {
@@ -260,7 +285,7 @@ export async function deploy({ height = 2, guardian1, guardian2, delay = 172800,
   const data = encodeDeploy({
     root, nextRoot, height, admin: account, guardian1, guardian2, delay,
   });
-  const tx = await rpc('eth_sendTransaction', [{ from: account, data, gas: '0x3d0900' }]);
+  const tx = await sendTx({ from: account, data }, '0x3d0900');
   const rcpt = await waitReceipt(tx);
   if (Number(rcpt.status) !== 1 || !rcpt.contractAddress) throw new Error('deploy transaction failed');
   const state = {
@@ -299,7 +324,7 @@ export async function execute({ target, data = '0x', value = 0, password }) {
     target, value, data: dataBytes, nonce: n, deadline, idx, signature: concat(...sig),
     publicKey: pub, proof, newNextRoot,
   });
-  const tx = await rpc('eth_sendTransaction', [{ from: account, to: state.account, data: call, gas: '0x1d4c0' }]);
+  const tx = await sendTx({ from: account, to: state.account, data: call }, '0x124f80');
   const rcpt = await waitReceipt(tx);
   if (Number(rcpt.status) !== 1) throw new Error('execute transaction failed');
   if (last) {
@@ -325,10 +350,10 @@ function root32(v) {
   return clean;
 }
 
-async function sendAccountTx(data, gas = '0x30d40') {
+async function sendAccountTx(data, gas = '0x7a120') {
   if (!provider) throw new Error('connect wallet first');
   if (!cachedState) throw new Error('unlock or deploy first');
-  const tx = await rpc('eth_sendTransaction', [{ from: account, to: cachedState.account, data, gas }]);
+  const tx = await sendTx({ from: account, to: cachedState.account, data }, gas);
   const rcpt = await waitReceipt(tx);
   if (Number(rcpt.status) !== 1) throw new Error('transaction failed');
   return tx;
@@ -340,7 +365,7 @@ export async function proposeRecovery(currentRoot, nextRoot, password) {
   const cur = root32(currentRoot);
   const nxt = root32(nextRoot);
   const data = sel('proposeRecovery(bytes32,bytes32)') + cur + nxt;
-  const hash = await sendAccountTx(data, '0x30d40');
+  const hash = await sendAccountTx(data, '0x7a120');
   cachedState.recovery_proposed = { current: '0x' + cur, next: '0x' + nxt };
   await persist(cachedState);
   updateInfo(cachedState);
@@ -350,14 +375,14 @@ export async function proposeRecovery(currentRoot, nextRoot, password) {
 export async function approveRecovery(password) {
   if (!cachedState) await unlock(password);
   if (!cachedState) throw new Error('no account yet');
-  const hash = await sendAccountTx(sel('approveRecovery()'), '0x1d4c0');
+  const hash = await sendAccountTx(sel('approveRecovery()'), '0x3d090');
   return { hash };
 }
 
 export async function executeRecovery(password) {
   if (!cachedState) await unlock(password);
   if (!cachedState) throw new Error('no account yet');
-  const hash = await sendAccountTx(sel('executeRecovery()'), '0x249f0');
+  const hash = await sendAccountTx(sel('executeRecovery()'), '0x493e0');
   if (cachedState.recovery_proposed) {
     cachedState.root = cachedState.recovery_proposed.current;
     cachedState.next_root = cachedState.recovery_proposed.next;

@@ -68,5 +68,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: cd web && npm ci && npm run build && npx playwright install --with-deps chromium
       - run: python tests_e2e/anvil_e2e.py
       - run: python tests_e2e/relayer_anvil_e2e.py
+      - run: cd web && node tests/wallet-anvil.mjs

@@ -28,7 +28,8 @@ npm run build      # outputs dist/ with six static routes
 npm run preview    # serve dist/
 
 npm run test:vectors
-npm run test:e2e      # Playwright, metaMask mock provider, live RPC checks
+npm run test:e2e      # Playwright, MetaMask mock provider, live RPC checks
+npm run test:anvil    # browser wallet against a real local Anvil chain
 npm run test:a11y     # axe-core WCAG A/AA checks on all routes
 npm run test:lighthouse
 npm run test:metamask  # opt-in: needs QG_METAMASK_EXT and a display/xvfb
