@@ -53,21 +53,10 @@ I build and operate EVM infrastructure end to end: deployment pipelines, source 
 A minimal, verifiable post-quantum account on QMS Testnet 2: transactions are authorised by hash-based one-time signatures (WOTS) instead of ECDSA.
 ```
 
-**What it does (short):**
+**What are you building on QMS, and who will use it? (max 550 chars):**
 
 ```
-QuantumGuard is a working reference for the post-quantum account migration QMS
-describes for v1. Ownership is proved with a hash-based (WOTS, w=16) signature;
-every execute() burns the current one-time key, verifies a Merkle proof against
-the committed root, advances the leaf index, and rotates the root after the last
-leaf. The action digest binds chainId, account, target, value, calldata hash,
-nonce, deadline, leaf index, currentRoot and newNextRoot. No secret is stored
-on-chain: verification runs on 67 public hash chains using keccak256.
-
-The live PQAccountFinal contract adds deadline expiry, an explicit admin
-(lock-only, no fund access) and 2-guardian timelocked recovery. It is deployed
-and source-verified on QMS Testnet 2 with 19 real transactions, plus a static
-web verifier, draft wallet, public history page and full test/CI suite.
+QuantumGuard is a live post-quantum account reference on QMS Testnet 2. Each execute() uses a WOTS w=16 hash-based signature and Merkle proof, burns one one-time key, binds chainId, account, target, value, data hash, nonce, deadline and roots in the digest, then rotates the root. The source-verified draft adds deadline expiry, lock-only admin and 2-guardian timelocked recovery. It serves QMS core developers and EVM builders who need a concrete, measured example of post-quantum account migration.
 ```
 
 **Why QMS:**
