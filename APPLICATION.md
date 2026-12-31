@@ -136,15 +136,14 @@ followers.
 
 ## Step 4 — Support & submit
 
-**What support we are asking for:**
+**What support would help most? (max 500 chars):**
 
-1. **Technical review** — is a hash-based account the right reference for the v1
-   PQ migration, or should we align with a specific scheme the core team plans
-   to support?
-2. **Access to PQ feature specs** — anything that lets the demo match the real
-   v1 account model instead of an approximation.
-3. **Showcase** — if the demo is useful, we would like it listed alongside the
-   docs as a community example.
+```
+1. Technical review: is a hash-based account the right reference for the QMS v1 post-quantum migration, or which scheme should we align with?
+2. Access to PQ feature specs so the demo matches the real v1 account model.
+3. Showcase: list the demo alongside QMS docs as a community example.
+4. Intros to builders willing to test the wallet and give recovery/UX feedback.
+```
 
 **Anything else we should know:**
 
