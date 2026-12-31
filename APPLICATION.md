@@ -59,6 +59,12 @@ A minimal, verifiable post-quantum account on QMS Testnet 2: transactions are au
 QuantumGuard is a live post-quantum account reference on QMS Testnet 2. Each execute() uses a WOTS w=16 hash-based signature and Merkle proof, burns one one-time key, binds chainId, account, target, value, data hash, nonce, deadline and roots in the digest, then rotates the root. The source-verified draft adds deadline expiry, lock-only admin and 2-guardian timelocked recovery. It serves QMS core developers and EVM builders who need a concrete, measured example of post-quantum account migration.
 ```
 
+**How will it sustain itself or make money? (max 300 chars):**
+
+```
+Open-source reference and tooling. Near term: grants and QMS ecosystem support. Later: paid security reviews, integration work and hosted monitoring/relayer services for teams adopting post-quantum accounts. No token or fundraising planned.
+```
+
 **Why QMS:**
 
 ```
