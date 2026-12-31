@@ -119,6 +119,9 @@ with my own testnet wallets and browser wallets; no external users yet.
 
 **How is that measured?:** `https://quantumguard-alpha.vercel.app/history/`
 
+**Community channel 1 URL:** `https://github.com/kampred99/quantumguard`
+**Followers / members:** `0`
+
 **Users:** 0 external users yet — pre-launch infrastructure, tested with my own
 testnet wallets and browser wallets.
 **Funding:** none.
