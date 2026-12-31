@@ -114,6 +114,11 @@ queue with retry/backoff, incident drill, and Anvil integration tests
 ERC-4337 adapter contract is included.
 ```
 
+**Active users in the last 30 days:** `0` — pre-launch infrastructure tested only
+with my own testnet wallets and browser wallets; no external users yet.
+
+**How is that measured?:** `https://quantumguard-alpha.vercel.app/history/`
+
 **Users:** 0 external users yet — pre-launch infrastructure, tested with my own
 testnet wallets and browser wallets.
 **Funding:** none.
