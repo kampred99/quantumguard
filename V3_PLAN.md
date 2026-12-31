@@ -40,7 +40,7 @@ external audit. Decide which items enter v3 before booking the audit.
    `error Expired()`. The digest becomes
    `keccak256(abi.encode(chainid, address(this), target, value, keccak256(data), nonce, newNextHash, deadline))`.
    Reject `block.timestamp > deadline`. Closes the "leaked signature stays valid
-   forever" low finding from `CRYPTO_TRAINING_REVIEW.md`.
+   forever" finding documented in `AUDIT.md`.
 2. **Multi-key tree (XMSS-style) (implemented draft in `PQAccountTree.sol`, test height 2 = 4 leaves; height 1..8 configurable).** Commit a Merkle root of one-time keys
    (for example 16 or 256 leaves) plus a pre-committed next root. Each execute
    reveals the used leaf index, its WOTS signature and the Merkle auth path,
