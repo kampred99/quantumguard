@@ -35,15 +35,10 @@ Personal fields marked **_(fill in)_** are the only values not stored in the rep
 | Founder 1 — link | `https://github.com/kampred99/quantumguard` |
 | Are the founders publicly identifiable? | **Partially** |
 
-**Relevant experience and past projects (max 400 chars / 80 words):**
+**Relevant experience and past projects (max 400 chars):**
 
 ```
-I build and operate EVM infrastructure end to end: deployment pipelines,
-automated source verification, and multi-wallet testnet operations (50+ verified
-contracts, 900+ on-chain transactions). I wrote the WOTS signing and verification
-libraries from scratch, shipped them on QMS Testnet 2, and found and fixed two
-critical flaws in my own first design. I measured QMS v1 constraints (KZG
-precompile inactive) before choosing hash-based signatures.
+I build and operate EVM infrastructure end to end: deployment pipelines, source verification, and multi-wallet testnet operations (50+ verified contracts, 900+ transactions). I wrote the WOTS signer/verifier from scratch, shipped it on QMS Testnet 2, measured QMS v1 constraints (no KZG precompile) before choosing hash-based signatures, found and fixed two critical flaws in my own first design.
 ```
 
 ---
